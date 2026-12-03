@@ -131,6 +131,8 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,40px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:9}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.act{pointer-events:auto}
+.toast button{margin-left:14px;border:0;background:var(--gold,#F2B84B);color:var(--ink);font:inherit;font-weight:800;padding:4px 12px;border-radius:99px;cursor:pointer}
 
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .badge{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;border:1px solid var(--line);background:#FFFEFB}
@@ -398,6 +400,10 @@ const D = {
  ny_confirm:["Começar um novo ano? O ano atual vai para o histórico e o saldo final de {0} passa para o novo ano. As retiradas e os gastos anotados também voltam a zero.","Start a new year? The current year goes to the history and the final balance of {0} carries over. Withdrawals and logged expenses also reset.","¿Empezar un nuevo año? El año actual pasa al historial y el saldo final de {0} se traslada. Los retiros y los gastos anotados también se reinician."],
  ny_unconf:[" Há {0} mês(es) ainda sem confirmar; eles contam como previstos."," {0} month(s) are still unconfirmed; they count as forecast."," Hay {0} mes(es) sin confirmar; cuentan como previstos."],
  ny_done:["Novo ano começado: {0}","New year started: {0}","Nuevo año empezado: {0}"],
+ undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
+ rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
+ bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
+ bk_remind_btn:["Fazer backup agora","Back up now","Hacer copia ahora"], bk_saved:["Backup salvo","Backup saved","Copia guardada"],
  ny_set_h:["Novo ano","New year","Nuevo año"],
  ny_set_p:["Guarda o ano atual no histórico e leva o saldo final para o próximo. Normalmente se faz quando os 12 meses terminam.","Saves the current year in the history and carries the final balance to the next. Usually done when the 12 months end.","Guarda el año actual en el historial y lleva el saldo final al siguiente. Normalmente se hace cuando terminan los 12 meses."],
  hist_h:["Anos anteriores","Previous years","Años anteriores"], hist_p:["O cofre continua de onde parou.","The piggy bank carries on from where it stopped.","La hucha continúa donde se quedó."],
@@ -455,7 +461,7 @@ const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
   mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
-  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], lastBackup:null, cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
 let S = load();
@@ -525,7 +531,21 @@ function monthDate(i){ const [y,m] = S.start.split("-").map(Number); return new 
 const monthLong = i => cap(monthDate(i).toLocaleDateString(loc(),{month:"long",year:"numeric"}));
 const monthShort = i => cap(monthDate(i).toLocaleDateString(loc(),{month:"short"}).replace(".",""));
 function currentIdx(){ const [y,m] = S.start.split("-").map(Number); const d=new Date(); return (d.getFullYear()-y)*12 + d.getMonth()-(m-1); }
-function toast(x){ const el=document.getElementById("toast"); el.textContent=x; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),2200); }
+function toast(x){ const el=document.getElementById("toast"); el.classList.remove("act"); el.textContent=x; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),2200); }
+let undoSnap = null;
+function toastUndo(x, snap){
+  undoSnap = snap; const el = document.getElementById("toast");
+  el.innerHTML = esc(x) + `<button type="button" data-act="undo">${t("undo_btn")}</button>`; el.classList.add("show","act");
+  clearTimeout(toast.t); toast.t = setTimeout(()=>{ el.classList.remove("show","act"); undoSnap = null; }, 7000);
+}
+function withUndo(msg, fn){
+  const snap = JSON.stringify(S); fn(); save(); render(); toastUndo(msg, snap);
+}
+function doUndo(){
+  if(!undoSnap) return;
+  try{ S = Object.assign(structuredClone(DEFAULTS), JSON.parse(undoSnap)); }catch(e){ return; }
+  undoSnap = null; sim = null; save(); render(); toast(t("undone"));
+}
 const isPai = () => S.role==="pai";
 const boughtGoal = id => (S.withdrawals||[]).some(w=>w.goal===id);
 const newId = () => Date.now()*1000 + Math.floor(Math.random()*1000);
@@ -638,6 +658,8 @@ function viewInicio(){
     : `<h1>${t("greet", esc(S.filha))}</h1><p>${st.now>0 ? t("greet_kid_on") : t("greet_kid_off")}</p>`;
   const allDone = doneN===12 || currentIdx()>=12;
   const nyCard = allDone ? `<div class="note" style="margin-bottom:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between"><div><b>${t("ny_h")}</b><br>${isPai()?t("ny_p", money(c.final)):t("ny_kid")}</div>${isPai()?`<button class="btn" data-act="newyear">${t("ny_btn")}</button>`:""}</div>` : "";
+  const stale = isPai() && doneN>0 && (!S.lastBackup || Date.now()-new Date(S.lastBackup) > 30*864e5);
+  const bkCard = stale ? `<div class="note" style="margin-bottom:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between"><div>${t("bk_remind")}</div><button class="btn small" data-act="export">${t("bk_remind_btn")}</button></div>` : "";
   const mesInfo = cur ? `
     <div class="card">
       <h3>${t("month_title", monthLong(ci))}</h3>
@@ -649,7 +671,7 @@ function viewInicio(){
     </div>` : `
     <div class="card"><h3>${t("plan12")}</h3><p class="sub">${t("plan12_p", monthLong(0), monthLong(11))}</p>
     <p class="sub">${t("plan12_hint")}</p></div>`;
-  return `${nyCard}
+  return `${bkCard}${nyCard}
   <div class="hero">
     <div class="card scene"><div class="hello">${greet}</div>${scene(p)}</div>
     <div class="card balance">
@@ -949,7 +971,7 @@ function rangeLabel(start){
   return f(new Date(y,m-1,1)) + " – " + f(new Date(y,m+10,1));
 }
 function startNewYear(){
-  const c = calc(S), open = c.rows.filter(r=>!r.done).length;
+  const c = calc(S), open = c.rows.filter(r=>!r.done).length, snap = JSON.stringify(S);
   if(!confirm(t("ny_confirm", money(c.final)) + (open ? t("ny_unconf", open) : ""))) return;
   S.years.push({start:S.start, final:c.final, saved:c.tot.saved, bonus:c.tot.bonus, interest:c.tot.interest, withdrawn:c.tot.withdrawn,
     dreams:S.goals.filter(g=>boughtGoal(g.id)).map(g=>g.name)});
@@ -958,7 +980,7 @@ function startNewYear(){
   const [y,m] = S.start.split("-").map(Number), d = new Date(y, m-1+12, 1);
   S.start = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
   S.months = {}; S.withdrawals = []; S.expenses = []; sim = null; spMonth = null;
-  save(); tab = "inicio"; render(); toast(t("ny_done", rangeLabel(S.start)));
+  save(); tab = "inicio"; render(); toastUndo(t("ny_done", rangeLabel(S.start)), snap);
 }
 function viewHistory(){
   if(!(S.years||[]).length) return "";
@@ -1069,7 +1091,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.2";
+const APP_VERSION = "2026-12-04.3";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1260,22 +1282,23 @@ document.addEventListener("click", e=>{
   else if(a==="invy"){ inv.years = +el.dataset.v; render(); }
   else if(a==="invreset"){ invInit(); render(); }
   else if(a==="newyear"){ startNewYear(); }
-  else if(a==="delcat"){ S.cats = S.cats.filter(c=>c.id!==el.dataset.id); if(lastCat===el.dataset.id) lastCat=null; save(); render(); }
-  else if(a==="delex"){ const id=+el.dataset.id; S.expenses = S.expenses.filter(x=>x.id!==id); save(); render(); }
-  else if(a==="delgoal"){ S.goals.splice(+el.dataset.k,1); save(); render(); }
-  else if(a==="delwd"){ const id=+el.dataset.id; S.withdrawals = S.withdrawals.filter(w=>w.id!==id); save(); render(); }
+  else if(a==="undo"){ doUndo(); }
+  else if(a==="delcat"){ withUndo(t("rm_done"), ()=>{ S.cats = S.cats.filter(c=>c.id!==el.dataset.id); if(lastCat===el.dataset.id) lastCat=null; }); }
+  else if(a==="delex"){ const id=+el.dataset.id; withUndo(t("rm_done"), ()=>{ S.expenses = S.expenses.filter(x=>x.id!==id); }); }
+  else if(a==="delgoal"){ withUndo(t("rm_done"), ()=>{ S.goals.splice(+el.dataset.k,1); }); }
+  else if(a==="delwd"){ const id=+el.dataset.id; withUndo(t("rm_done"), ()=>{ S.withdrawals = S.withdrawals.filter(w=>w.id!==id); }); }
   else if(a==="theme"){
     S.theme = el.dataset.v;
     if(S.theme!=="custom"){ const th = THEMES[S.theme]; S.cPai = th[0]; S.cFilha = th[1]; }
     save(); render();
   }
   else if(a==="print"){ window.print(); }
-  else if(a==="resetmonths"){ if(confirm(t("confirm_reset"))){ Object.keys(S.months).forEach(k=>{ S.months[k]={done:S.months[k].done}; }); save(); render(); } }
+  else if(a==="resetmonths"){ if(confirm(t("confirm_reset"))){ withUndo(t("rs_done"), ()=>{ Object.keys(S.months).forEach(k=>{ S.months[k]={done:S.months[k].done}; }); }); } }
   else if(a==="export"){
     const b = new Blob([JSON.stringify(S,null,2)],{type:"application/json"}), l = document.createElement("a");
-    l.href = URL.createObjectURL(b); l.download = "superpenny-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
+    S.lastBackup = new Date().toISOString(); save(); toast(t("bk_saved")); l.href = URL.createObjectURL(b); l.download = "superpenny-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
   }
-  else if(a==="wipe"){ if(confirm(t("wipe_confirm"))){ const lang=S.lang; S = structuredClone(DEFAULTS); S.lang=lang; sim=null; save(); render(); } }
+  else if(a==="wipe"){ if(confirm(t("wipe_confirm"))){ withUndo(t("wipe_done"), ()=>{ const lang=S.lang; S = structuredClone(DEFAULTS); S.lang=lang; sim=null; }); } }
 });
 document.addEventListener("change", e=>{
   const d = e.target.dataset || {};
