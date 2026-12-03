@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mesada · Pai & Filha</title>
+<title>SuperPenny · Pai & Filha</title>
 <style>
 :root{
   --cream:#FBF6EC; --paper:#FFFFFF; --ink:#23302F; --muted:#6B7775; --line:#E8E0D0;
@@ -161,7 +161,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 const D = {
  dad:["Pai","Dad","Papá"], daughter:["Filha","Daughter","Hija"],
  brand:["Mesada","Allowance","Paga"], brand_sub:["Pai & Filha · poupar juntos","Dad & Daughter · saving together","Papá e hija · ahorrar juntos"],
- title:["Mesada {k} · Pai & Filha","Allowance {k} · Dad & Daughter","Paga {k} · Papá e hija"],
+ title:["SuperPenny · {k}","SuperPenny · {k}","SuperPenny · {k}"],
  nav_aria:["Seções","Sections","Secciones"], who_aria:["Quem está usando","Who is using it","Quién lo usa"],
  t_inicio:["Início","Home","Inicio"], t_meses:["Meses","Months","Meses"], t_sonhos:["Sonhos","Dreams","Sueños"],
  t_retiradas:["Retiradas","Withdrawals","Retiros"], t_sim:["E se…?","What if…?","¿Y si…?"], t_aprender:["Aprender","Learn","Aprender"], t_ajustes:["Ajustes","Settings","Ajustes"],
@@ -935,7 +935,7 @@ function calcOut(price){
 function render(){
   applyTheme();
   document.documentElement.lang = loc();
-  document.getElementById("brandName").textContent = t("brand") + " " + S.filha.split(" ").map((w,i)=>i? w[0]+".":w).join(" ");
+  document.getElementById("brandName").textContent = "SuperPenny";
   document.getElementById("brandSub").textContent = t("brand_sub");
   document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
   document.getElementById("who").setAttribute("aria-label", t("who_aria"));
@@ -1039,7 +1039,7 @@ document.addEventListener("click", e=>{
   else if(a==="resetmonths"){ if(confirm(t("confirm_reset"))){ Object.keys(S.months).forEach(k=>{ S.months[k]={done:S.months[k].done}; }); save(); render(); } }
   else if(a==="export"){
     const b = new Blob([JSON.stringify(S,null,2)],{type:"application/json"}), l = document.createElement("a");
-    l.href = URL.createObjectURL(b); l.download = "mesada-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
+    l.href = URL.createObjectURL(b); l.download = "superpenny-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
   }
   else if(a==="wipe"){ if(confirm(t("wipe_confirm"))){ const lang=S.lang; S = structuredClone(DEFAULTS); S.lang=lang; sim=null; save(); render(); } }
 });
