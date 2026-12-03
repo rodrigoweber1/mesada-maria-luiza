@@ -159,6 +159,26 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 @keyframes fall{from{transform:translateY(-14vh)}to{transform:translateY(114vh)}}
 @keyframes spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.15)}}
 @media (prefers-reduced-motion:reduce){.cover:not(.force) *{animation:none!important;opacity:1!important;transform:none!important}.cover:not(.force) .cn{display:none}}
+.only-mob{display:none}
+.mcard{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;background:#fff}
+.mcard.now{background:#FFF9EA;border-color:#F1DDAA}
+.mcard.done{box-shadow:inset 4px 0 var(--green)}
+.mcard.total{background:var(--teal-soft);border-color:transparent}
+.mc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
+.mc-bal{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 12px}
+.mc-bal strong{font-size:1.55rem;color:var(--teal);letter-spacing:-.02em}
+.mc-bal small,.mc-grid small{display:block;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:3px}
+.mc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.mc-grid b{font-size:.92rem;font-variant-numeric:tabular-nums}
+.mc-grid .bonus{color:#9A6B00}
+.mc-grid input{width:100%;border:1px solid var(--line);border-radius:10px;padding:7px 8px;background:#FFFEFB;font-size:.92rem;min-width:0}
+@media (max-width:760px){.only-desk{display:none}.only-mob{display:block}}
+@media print{.only-mob{display:none!important}.only-desk{display:block!important}}
+.updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:30;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:10px 12px 10px 18px;border-radius:99px;box-shadow:0 10px 30px -8px #0006;font-weight:700;max-width:calc(100vw - 24px);animation:slideup .35s cubic-bezier(.2,.9,.3,1) both}
+.updbar[hidden]{display:none}
+.updbar button{border:0;border-radius:99px;padding:8px 16px;font-weight:800;cursor:pointer}
+.updbar .go{background:var(--gold);color:#3A2A00}
+.updbar .later{background:none;color:#fff;opacity:.75;padding:8px 6px}
 .tabbar{display:none}
 .sheet[hidden]{display:none}
 .sheet{position:fixed;inset:0;z-index:40}
@@ -183,6 +203,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
   .tabbar svg{width:26px;height:26px}
   main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+  .updbar{bottom:calc(86px + env(safe-area-inset-bottom))}
   header.top{padding-top:env(safe-area-inset-top)}
 }
 @media (max-width:760px){
@@ -190,7 +211,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
   .balance .big{font-size:2.5rem}
   #nav{order:3;margin-left:0;width:100%}
 }
-@media print{header.top,.noprint,nav,.sheet{display:none!important}body{background:#fff}.card{box-shadow:none}}
+@media print{.updbar{display:none!important}header.top,.noprint,nav,.sheet{display:none!important}body{background:#fff}.card{box-shadow:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -210,6 +231,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 </header>
 <main><div class="wrap" id="view"></div></main>
 <div class="cover" id="cover" role="dialog" aria-modal="true" aria-label="SuperPenny" hidden></div>
+<div class="updbar" id="updbar" role="status" hidden></div>
 <nav class="tabbar" id="tabbar"></nav>
 <div class="sheet" id="sheet" hidden><div class="bd" id="sheetBd"></div><div class="panel" id="sheetPanel"></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -417,6 +439,8 @@ const D = {
  cv_set:["Mostrar a capa animada ao abrir o app","Show the animated cover when opening the app","Mostrar la portada animada al abrir la app"],
  cv_replay:["Rever a capa","Replay the cover","Ver la portada otra vez"],
  cv_reduce:["Respeitar a opção «reduzir movimento» do sistema (capa sem animação)","Respect the system “reduce motion” setting (cover without animation)","Respetar la opción «reducir movimiento» del sistema (portada sin animación)"],
+ upd_msg:["Nova versão disponível","New version available","Nueva versión disponible"], upd_btn:["Atualizar","Update","Actualizar"], upd_later:["Depois","Later","Después"],
+ upd_none:["Você já está na versão mais recente","You're on the latest version","Ya tienes la última versión"], upd_check:["Verificar atualizações","Check for updates","Buscar actualizaciones"], upd_ver:["Versão {0}","Version {0}","Versión {0}"],
  t_more:["Mais","More","Más"], cancel:["Cancelar","Cancel","Cancelar"]
 };
 const LANGS = {pt:"pt-BR", en:"en-IE", es:"es-ES"}, LIDX = {pt:0, en:1, es:2};
@@ -654,23 +678,40 @@ function viewInicio(){
 
 function viewMeses(){
   const c = calc(S), ci = currentIdx(), pai = isPai();
+  const wdTxt = v => v>0 ? "−"+money(v) : "—";
+  const cards = [];
   const rows = c.rows.map(r=>{
     const rec = pai ? `<input type="number" step="0.01" min="0" value="${r.received}" data-f="received" data-i="${r.i}" aria-label="${esc(t("aria_allow", monthLong(r.i)))}">` : money(r.received);
     const sav = pai ? `<input type="number" step="0.01" min="0" value="${r.saved}" data-f="saved" data-i="${r.i}" aria-label="${esc(t("aria_saved", monthLong(r.i)))}">` : money(r.saved);
     const st = r.done ? `<span class="tag ok">${t("deposited")}</span>${pai?` <button class="x" data-act="unconfirm" data-i="${r.i}">${t("unconfirm").toLowerCase()}</button>`:""}` :
       (pai ? `<button class="btn small ghost" data-act="confirm" data-i="${r.i}">${t("confirm")}</button>` : `<span class="tag wait">${t("on_way")}</span>`);
+    cards.push(`<div class="mcard ${r.done?"done":""} ${r.i===ci?"now":""}">
+      <div class="mc-head"><b>${monthLong(r.i)}</b><span>${st}</span></div>
+      <div class="mc-bal"><small>${t("th_bal")}</small><strong>${money(r.bal)}</strong></div>
+      <div class="mc-grid">
+        <div><small>${t("th_allow")}</small>${rec}</div><div><small>${t("th_saved")}</small>${sav}</div><div><small>${t("th_spent")}</small><b>${money(r.spent)}</b></div>
+        <div><small>${t("th_int")}</small><b>${money(r.interest)}</b></div><div><small>${t("th_bonus")}</small><b class="bonus">${money(r.bonus)}</b></div><div><small>${t("th_wd")}</small><b>${wdTxt(r.withdrawn)}</b></div>
+      </div></div>`);
     return `<tr class="${r.done?"done":""} ${r.i===ci?"now":""}">
       <td><b>${monthLong(r.i)}</b></td><td>${rec}</td><td>${sav}</td><td>${money(r.spent)}</td>
-      <td>${money(r.interest)}</td><td class="bonus">${money(r.bonus)}</td><td>${r.withdrawn>0?"−"+money(r.withdrawn):"—"}</td><td><b>${money(r.bal)}</b></td><td>${st}</td></tr>`;
+      <td>${money(r.interest)}</td><td class="bonus">${money(r.bonus)}</td><td>${wdTxt(r.withdrawn)}</td><td><b>${money(r.bal)}</b></td><td>${st}</td></tr>`;
   }).join("");
+  cards.push(`<div class="mcard total">
+      <div class="mc-head"><b>${t("total")}</b></div>
+      <div class="mc-bal"><small>${t("th_bal")}</small><strong>${money(c.final)}</strong></div>
+      <div class="mc-grid">
+        <div><small>${t("th_allow")}</small><b>${money(c.tot.received)}</b></div><div><small>${t("th_saved")}</small><b>${money(c.tot.saved)}</b></div><div><small>${t("th_spent")}</small><b>${money(c.tot.spent)}</b></div>
+        <div><small>${t("th_int")}</small><b>${money(c.tot.interest)}</b></div><div><small>${t("th_bonus")}</small><b class="bonus">${money(c.tot.bonus)}</b></div><div><small>${t("th_wd")}</small><b>${wdTxt(c.tot.withdrawn)}</b></div>
+      </div></div>`);
   return `
   <div class="sectionhead"><div><h2>${t("months_h")}</h2><p>${pai?t("months_p_dad"):t("months_p_kid")}</p></div>
     <div class="row noprint">${pai?`<button class="btn ghost small" data-act="resetmonths">${t("reset_months")}</button>`:""}<button class="btn small" data-act="print">${t("print")}</button></div></div>
-  <div class="card"><div class="tablewrap"><table>
+  <div class="card"><div class="tablewrap only-desk"><table>
     <thead><tr><th>${t("th_month")}</th><th>${t("th_allow")}</th><th>${t("th_saved")}</th><th>${t("th_spent")}</th><th>${t("th_int")}</th><th>${t("th_bonus")}</th><th>${t("th_wd")}</th><th>${t("th_bal")}</th><th></th></tr></thead>
     <tbody>${rows}</tbody>
-    <tfoot><tr><td>${t("total")}</td><td>${money(c.tot.received)}</td><td>${money(c.tot.saved)}</td><td>${money(c.tot.spent)}</td><td>${money(c.tot.interest)}</td><td>${money(c.tot.bonus)}</td><td>${c.tot.withdrawn>0?"−"+money(c.tot.withdrawn):"—"}</td><td>${money(c.final)}</td><td></td></tr></tfoot>
+    <tfoot><tr><td>${t("total")}</td><td>${money(c.tot.received)}</td><td>${money(c.tot.saved)}</td><td>${money(c.tot.spent)}</td><td>${money(c.tot.interest)}</td><td>${money(c.tot.bonus)}</td><td>${wdTxt(c.tot.withdrawn)}</td><td>${money(c.final)}</td><td></td></tr></tfoot>
   </table></div>
+  <div class="only-mob">${cards.join("")}</div>
   <p class="sub" style="margin:12px 0 0">${t("months_note")}</p></div>`;
 }
 
@@ -838,6 +879,8 @@ function viewAjustes(){
   </form>
   <div class="card stack"><h3>${t("ny_set_h")}</h3><p class="sub">${t("ny_set_p")}</p>
     <button class="btn" data-act="newyear">${t("ny_btn")}</button></div>
+  <div class="card stack"><h3>SuperPenny</h3><p class="sub">${t("upd_ver", APP_VERSION)}</p>
+    <button class="btn ghost small" data-act="checkupd">${t("upd_check")}</button></div>
   <div class="card stack"><h3>${t("bk_h")}</h3>
     <p class="sub">${t("bk_p")}</p>
     <div class="row"><button class="btn ghost" data-act="export">${t("bk_exp")}</button>
@@ -1025,6 +1068,28 @@ function calcOut(price){
   return h;
 }
 
+/* ---------- aviso de nova versão ---------- */
+const APP_VERSION = "2026-12-04.2";
+let updDismissed = null;
+function showUpdate(v){
+  if(updDismissed===v) return;
+  const el = document.getElementById("updbar");
+  el.innerHTML = `<span>${t("upd_msg")}</span><button class="go" type="button" data-act="doupdate">${t("upd_btn")}</button><button class="later" type="button" data-act="laterupdate" data-v="${esc(v)}">${t("upd_later")}</button>`;
+  el.hidden = false;
+}
+async function checkUpdate(manual){
+  if(!/^https?:$/.test(location.protocol)){ if(manual) toast(t("upd_none")); return; }
+  try{
+    const r = await fetch(location.pathname + "?_=" + Date.now(), {cache:"no-store"});
+    const m = (await r.text()).match(/const APP_VERSION = "([^"]+)"/);
+    if(m && m[1] !== APP_VERSION){ if(manual) updDismissed = null; showUpdate(m[1]); }
+    else if(manual) toast(t("upd_none"));
+  }catch(e){ if(manual) toast(t("upd_none")); }
+}
+setTimeout(checkUpdate, 4000);
+setInterval(checkUpdate, 5*60*1000);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") checkUpdate(); });
+
 /* ---------- menu estilo iOS ---------- */
 const ICON = {
   inicio:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
@@ -1186,6 +1251,9 @@ document.addEventListener("click", e=>{
   const a = el.dataset.act, i = +el.dataset.i;
   if(a==="confirm"){ S.months[i] = Object.assign({}, S.months[i], {done:true}); save(); render(); toast(t("toast_confirmed", monthLong(i))); }
   else if(a==="unconfirm"){ S.months[i] = Object.assign({}, S.months[i], {done:false}); save(); render(); toast(t("toast_unconfirmed", monthLong(i))); }
+  else if(a==="doupdate"){ location.reload(); }
+  else if(a==="laterupdate"){ updDismissed = el.dataset.v; document.getElementById("updbar").hidden = true; }
+  else if(a==="checkupd"){ checkUpdate(true); }
   else if(a==="more"){ openSheet(); }
   else if(a==="closesheet"){ closeSheet(); }
   else if(a==="cover"){ showCover(); }
