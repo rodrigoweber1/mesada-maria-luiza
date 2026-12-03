@@ -408,6 +408,11 @@ const D = {
  ny_confirm:["Começar um novo ano? O ano atual vai para o histórico e o saldo final de {0} passa para o novo ano. As retiradas e os gastos anotados também voltam a zero.","Start a new year? The current year goes to the history and the final balance of {0} carries over. Withdrawals and logged expenses also reset.","¿Empezar un nuevo año? El año actual pasa al historial y el saldo final de {0} se traslada. Los retiros y los gastos anotados también se reinician."],
  ny_unconf:[" Há {0} mês(es) ainda sem confirmar; eles contam como previstos."," {0} month(s) are still unconfirmed; they count as forecast."," Hay {0} mes(es) sin confirmar; cuentan como previstos."],
  ny_done:["Novo ano começado: {0}","New year started: {0}","Nuevo año empezado: {0}"],
+ di_bad_h:["Não consegui ler seus dados salvos","I couldn't read your saved data","No pude leer tus datos guardados"],
+ di_bad_p:["Guardei uma cópia do que estava salvo, sem apagar. Se você tem um backup, restaure agora; senão, comece do zero.","I kept a copy of what was saved, nothing was erased. If you have a backup, restore it now; otherwise start fresh.","Guardé una copia de lo que había, sin borrar nada. Si tienes una copia de seguridad, restáurala ahora; si no, empieza de cero."],
+ di_none_h:["Este navegador não deixa salvar dados","This browser won't let the app save data","Este navegador no permite guardar datos"],
+ di_none_p:["O que você anotar vai sumir ao fechar a página. Abra o app num navegador normal (fora do modo privado) ou exporte um backup em Ajustes.","Whatever you enter will be lost when you close the page. Open the app in a regular browser (not private mode) or export a backup in Settings.","Lo que anotes se perderá al cerrar la página. Abre la app en un navegador normal (no privado) o exporta una copia en Ajustes."],
+ di_restore:["Restaurar backup","Restore backup","Restaurar copia"], di_fresh:["Começar do zero","Start fresh","Empezar de cero"], di_ok:["Entendi","Got it","Entendido"],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -472,12 +477,18 @@ const DEFAULTS = {
   start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], lastBackup:null, cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
+let dataIssue = null;
 let S = load();
 let tab = "inicio";
 let sim = null;
 
 function load(){
-  try{ const raw = JSON.parse(localStorage.getItem(KEY)); if(raw) return Object.assign(structuredClone(DEFAULTS), raw); }catch(e){}
+  let raw = null;
+  try{ raw = localStorage.getItem(KEY); }catch(e){ dataIssue = "nostorage"; return structuredClone(DEFAULTS); }
+  if(raw){
+    try{ const o = JSON.parse(raw); if(o && typeof o === "object" && !Array.isArray(o)) return Object.assign(structuredClone(DEFAULTS), o); throw 0; }
+    catch(e){ dataIssue = "corrupt"; try{ localStorage.setItem(KEY + "-corrupt", raw); }catch(_){} }
+  }
   return structuredClone(DEFAULTS);
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -1109,7 +1120,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.5";
+const APP_VERSION = "2026-12-04.6";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1200,6 +1211,9 @@ document.getElementById("cover").addEventListener("click", closeCover);
 document.addEventListener("keydown", e=>{ if(!document.getElementById("cover").hidden && ["Enter"," ","Escape"].includes(e.key)){ e.preventDefault(); closeCover(); } });
 
 /* ---------- render ---------- */
+function importFile(file){
+  file.text().then(x=>{ try{ const o = JSON.parse(x); if(!o || typeof o !== "object" || Array.isArray(o)) throw 0; S = Object.assign(structuredClone(DEFAULTS), o); dataIssue = null; sim = null; save(); render(); toast(t("imp_ok")); }catch(err){ toast(t("imp_bad")); } });
+}
 function render(){
   applyTheme();
   document.documentElement.lang = loc();
@@ -1215,7 +1229,10 @@ function render(){
   const bp = document.getElementById("btnPai"), bf = document.getElementById("btnFilha");
   bp.textContent = S.btnPai || t("dad"); bf.textContent = S.btnFilha || t("daughter");
   bp.classList.toggle("on", isPai()); bf.classList.toggle("on", !isPai());
-  document.getElementById("view").innerHTML = {inicio:viewInicio,meses:viewMeses,sonhos:viewSonhos,retiradas:viewRetiradas,gastos:viewGastos,proj:viewProj,simulador:viewSimulador,aprender:viewAprender,ajustes:viewAjustes}[tab]();
+  const issue = !dataIssue ? "" : dataIssue==="corrupt"
+    ? `<div class="note" role="alert" style="margin-bottom:18px"><b>${t("di_bad_h")}</b><p style="margin:6px 0 12px">${t("di_bad_p")}</p><div class="row"><button class="btn" data-act="restorefile">${t("di_restore")}</button><button class="btn ghost" data-act="dismississue">${t("di_fresh")}</button></div></div>`
+    : `<div class="note" role="alert" style="margin-bottom:18px"><b>${t("di_none_h")}</b><p style="margin:6px 0 12px">${t("di_none_p")}</p><div class="row"><button class="btn ghost" data-act="dismississue">${t("di_ok")}</button></div></div>`;
+  document.getElementById("view").innerHTML = issue + {inicio:viewInicio,meses:viewMeses,sonhos:viewSonhos,retiradas:viewRetiradas,gastos:viewGastos,proj:viewProj,simulador:viewSimulador,aprender:viewAprender,ajustes:viewAjustes}[tab]();
   document.title = t("title");
   bind();
   checkBadges();
@@ -1283,10 +1300,7 @@ function bind(){
   const cp = document.getElementById("ctPrice");
   if(cp) cp.addEventListener("input", e=>{ ctPrice = parseFloat(e.target.value) || 0; document.getElementById("ctOut").innerHTML = calcOut(ctPrice); });
   const imp = document.getElementById("imp");
-  if(imp) imp.addEventListener("change", e=>{
-    const file = e.target.files[0]; if(!file) return;
-    file.text().then(x=>{ try{ S = Object.assign(structuredClone(DEFAULTS), JSON.parse(x)); save(); render(); toast(t("imp_ok")); }catch(err){ toast(t("imp_bad")); } });
-  });
+  if(imp) imp.addEventListener("change", e=>{ const file = e.target.files[0]; if(file) importFile(file); });
 }
 
 document.addEventListener("click", e=>{
@@ -1305,6 +1319,8 @@ document.addEventListener("click", e=>{
   else if(a==="invreset"){ invInit(); render(); }
   else if(a==="newyear"){ startNewYear(); }
   else if(a==="undo"){ doUndo(); }
+  else if(a==="dismississue"){ dataIssue = null; render(); }
+  else if(a==="restorefile"){ const i = document.createElement("input"); i.type = "file"; i.accept = "application/json"; i.onchange = () => { if(i.files[0]) importFile(i.files[0]); }; i.click(); }
   else if(a==="delcat"){ withUndo(t("rm_done"), ()=>{ S.cats = S.cats.filter(c=>c.id!==el.dataset.id); if(lastCat===el.dataset.id) lastCat=null; }); }
   else if(a==="delex"){ const id=+el.dataset.id; withUndo(t("rm_done"), ()=>{ S.expenses = S.expenses.filter(x=>x.id!==id); }); }
   else if(a==="delgoal"){ withUndo(t("rm_done"), ()=>{ S.goals.splice(+el.dataset.k,1); }); }
