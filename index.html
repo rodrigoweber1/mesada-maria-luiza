@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesada · Pai & Filha</title>
+<style>
+:root{
+  --cream:#FBF6EC; --paper:#FFFFFF; --ink:#23302F; --muted:#6B7775; --line:#E8E0D0;
+  --teal:#1F5C5A; --coral:#E8735A; --gold:#E9B44C; --gold-soft:#FBF0D3; --green:#3E8E5A; --red:#C4452F;
+  --teal-soft:color-mix(in srgb,var(--teal) 15%,#fff); --coral-soft:color-mix(in srgb,var(--coral) 20%,#fff);
+  --r:18px; --shadow:0 1px 0 rgba(35,48,47,.04),0 8px 24px -12px rgba(35,48,47,.18);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:"Nunito","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;line-height:1.45}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+
+header.top{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem}
+.brand svg{width:38px;height:26px}
+.brand small{display:block;font-weight:600;color:var(--muted);font-size:.74rem;margin-top:1px}
+nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;max-width:100%}
+nav button{border:0;background:none;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+nav button:hover{background:var(--cream)}
+nav button[aria-current="page"]{background:var(--teal);color:#fff}
+.who{display:flex;background:var(--cream);border:1px solid var(--line);border-radius:999px;padding:3px}
+.who button{border:0;background:none;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.85rem;color:var(--muted);cursor:pointer}
+.who button.on.pai{background:var(--teal);color:#fff}
+.who button.on.filha{background:var(--coral);color:#fff}
+
+main{padding:24px 0 60px}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:18px;align-items:stretch}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.card h3{font-size:1.02rem;margin-bottom:6px}
+.card p.sub{margin:0 0 12px;color:var(--muted);font-size:.9rem}
+.scene{background:#FFF4DC;border-color:#F1DDAA;padding:14px 14px 0;display:flex;flex-direction:column}
+.scene svg{width:100%;height:auto;display:block;margin-top:auto}
+.hello{padding:6px 8px 0}
+.hello h1{font-size:1.55rem}
+.hello p{margin:6px 0 0;color:#6C5A2A}
+.balance .big{font-size:3rem;font-weight:800;letter-spacing:-.03em;color:var(--teal);margin:2px 0 4px}
+.balance .meta{color:var(--muted);font-size:.92rem}
+.pillrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pill{flex:1 1 130px;border-radius:14px;padding:12px 14px}
+.pill b{display:block;font-size:1.3rem}
+.pill span{font-size:.8rem;font-weight:700;opacity:.8}
+.pill.gold{background:var(--gold-soft)} .pill.teal{background:var(--teal-soft)} .pill.coral{background:var(--coral-soft)} .pill.grey{background:#F1ECE0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.stack{margin-top:18px}
+.bar{height:12px;border-radius:99px;background:#EFE8D8;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .5s}
+.bar.coral i{background:var(--coral)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.chart{width:100%;height:auto;display:block}
+
+.tablewrap{overflow-x:auto;margin:0 -6px;padding:0 6px}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:860px}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right;padding:8px;font-weight:800}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 8px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+tr.now td{background:#FFF9EA}
+tr.done td:first-child{box-shadow:inset 3px 0 var(--green)}
+td input{width:84px;text-align:right;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#FFFEFB}
+td .bonus{color:#9A6B00;font-weight:800}
+tfoot td{font-weight:800;border-top:2px solid var(--ink)}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:800}
+.tag.ok{background:#DDF1E3;color:#25693F}.tag.wait{background:#EFEAE0;color:var(--muted)}
+
+button.btn{border:0;border-radius:12px;padding:9px 16px;font-weight:800;cursor:pointer;background:var(--teal);color:#fff}
+button.btn.coral{background:var(--coral)} button.btn.ghost{background:var(--teal-soft);color:var(--teal)}
+button.btn.small{padding:6px 12px;font-size:.84rem}
+button.btn:hover,label.btn:hover{filter:brightness(1.07)}
+label.btn{display:inline-block;border-radius:12px;padding:9px 16px;font-weight:800;background:var(--teal-soft);color:var(--teal);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+label.f{display:block;font-weight:700;font-size:.88rem}
+label.f small{display:block;font-weight:500;color:var(--muted);margin-top:2px}
+label.f input:not([type=color]),label.f select{display:block;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FFFEFB}
+label.f input[type=color]{display:block;margin-top:6px;width:64px;height:40px;border:1px solid var(--line);border-radius:12px;padding:3px;background:#fff;cursor:pointer}
+.note{background:var(--gold-soft);border-radius:14px;padding:12px 14px;font-size:.9rem;color:#6C5A2A}
+.empty{padding:18px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted)}
+
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 16px}
+.sw{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:8px 14px 8px 10px;background:#fff;cursor:pointer;font-weight:700}
+.sw.on{border-color:var(--ink);background:var(--cream)}
+.sw .dots{display:flex}
+.sw .dots i{width:20px;height:20px;border-radius:50%;background:var(--a);border:2px solid #fff}
+.sw .dots i+i{background:var(--b);margin-left:-8px}
+
+.goal{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:14px 0;border-top:1px solid var(--line)}
+.goal:first-of-type{border-top:0}
+.goal h4{margin:0;font-size:1.02rem}
+.goal .when{color:var(--muted);font-size:.88rem}
+.goal .bar{grid-column:1/-1}
+.goal .price{font-weight:800;text-align:right}
+button.x,.goal button.x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.8rem;text-decoration:underline}
+.addgoal{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.addgoal input,.addgoal select{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FFFEFB}
+.addgoal input[type=text]{flex:2 1 200px}.addgoal input[type=number]{flex:1 1 110px}.addgoal select{flex:1 1 150px}
+
+input[type=range]{width:100%;accent-color:var(--coral);height:28px}
+.simout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.hbar{display:grid;grid-template-columns:70px 1fr 90px;gap:10px;align-items:center;padding:5px 0;font-size:.9rem}
+.hbar .bar{height:16px}
+
+.learn{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.learn .card h3{display:flex;gap:10px;align-items:center}
+.learn .ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.q{background:var(--teal);color:#fff;border-radius:var(--r);padding:22px}
+.q h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;opacity:.8;margin-bottom:8px}
+.q p{font-size:1.25rem;font-weight:700;margin:0 0 14px}
+
+.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.sectionhead h2{font-size:1.5rem}
+.sectionhead p{margin:4px 0 0;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,40px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.badge{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;border:1px solid var(--line);background:#FFFEFB}
+.badge i{font-style:normal;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--gold);color:#5C4200;flex:none;box-shadow:inset 0 0 0 3px #fff6}
+.badge b{display:block;font-size:.9rem;line-height:1.15}
+.badge small{color:var(--muted);font-size:.76rem;line-height:1.2;display:block;margin-top:2px}
+.badge.off{opacity:.55}.badge.off i{background:#E6E0D2;color:#8A8576}
+@media (max-width:760px){
+  .hero,.grid2{grid-template-columns:1fr}
+  .balance .big{font-size:2.5rem}
+  nav{order:3;margin-left:0;width:100%}
+}
+@media print{header.top,.noprint,nav{display:none!important}body{background:#fff}.card{box-shadow:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 38 26" aria-hidden="true"><circle cx="13" cy="13" r="12" style="fill:var(--teal)"/><circle cx="25" cy="13" r="12" style="fill:var(--coral);fill-opacity:.92"/></svg>
+      <div><span id="brandName"></span><small id="brandSub"></small></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="who" role="group" id="who">
+      <button id="btnPai" class="pai" type="button"></button>
+      <button id="btnFilha" class="filha" type="button"></button>
+    </div>
+  </div>
+</header>
+<main><div class="wrap" id="view"></div></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ---------- textos: [português, inglês, espanhol] ---------- */
+const D = {
+ dad:["Pai","Dad","Papá"], daughter:["Filha","Daughter","Hija"],
+ brand:["Mesada","Allowance","Paga"], brand_sub:["Pai & Filha · poupar juntos","Dad & Daughter · saving together","Papá e hija · ahorrar juntos"],
+ title:["Mesada {k} · Pai & Filha","Allowance {k} · Dad & Daughter","Paga {k} · Papá e hija"],
+ nav_aria:["Seções","Sections","Secciones"], who_aria:["Quem está usando","Who is using it","Quién lo usa"],
+ t_inicio:["Início","Home","Inicio"], t_meses:["Meses","Months","Meses"], t_sonhos:["Sonhos","Dreams","Sueños"],
+ t_retiradas:["Retiradas","Withdrawals","Retiros"], t_sim:["E se…?","What if…?","¿Y si…?"], t_aprender:["Aprender","Learn","Aprender"], t_ajustes:["Ajustes","Settings","Ajustes"],
+ scene_aria:["Pai e filha de mãos dadas ao lado de uma árvore de moedas que cresce com a poupança","Dad and daughter holding hands next to a coin tree that grows with savings","Padre e hija de la mano junto a un árbol de monedas que crece con el ahorro"],
+ seed:["semente","seed","semilla"],
+ greet:["Olá, {0}!","Hi, {0}!","¡Hola, {0}!"],
+ greet_dad_p:["{0} de 12 meses confirmados. Cada mês confirmado faz a árvore de {k} crescer.","{0} of 12 months confirmed. Every confirmed month makes {k}'s tree grow.","{0} de 12 meses confirmados. Cada mes confirmado hace crecer el árbol de {k}."],
+ greet_kid_on:["Seu cofre está crescendo. Continue assim!","Your piggy bank is growing. Keep it up!","Tu hucha está creciendo. ¡Sigue así!"],
+ greet_kid_off:["Quando o {d} confirmar o primeiro mês, sua árvore começa a crescer.","When your {d} confirms the first month, your tree starts to grow.","Cuando tu {d} confirme el primer mes, tu árbol empezará a crecer."],
+ month_title:["Este mês · {0}","This month · {0}","Este mes · {0}"],
+ month_plan:["Da mesada de {0}, o plano é poupar {1} e gastar {2}.","Of the {0} allowance, the plan is to save {1} and spend {2}.","De la paga de {0}, el plan es ahorrar {1} y gastar {2}."],
+ month_bonus:["Poupar hoje rende <b>{0}</b> de bônus do {d} neste mês.","Saving now earns <b>{0}</b> of bonus from {d} this month.","Ahorrar ahora te da <b>{0}</b> de bono de {d} este mes."],
+ confirm_as:["Confirmar {0} como depositado","Mark {0} as deposited","Confirmar {0} como depositado"],
+ deposited:["Depositado","Deposited","Depositado"], on_way:["A caminho","On the way","En camino"],
+ plan12:["Plano de 12 meses","12-month plan","Plan de 12 meses"], plan12_p:["{0} até {1}.","{0} to {1}.","{0} hasta {1}."],
+ plan12_hint:["Ajuste o mês de início em «Ajustes» se o plano começar em outra data.","Change the start month in “Settings” if the plan starts on another date.","Cambia el mes de inicio en «Ajustes» si el plan empieza en otra fecha."],
+ kid_vault:["Cofre de {k}","{k}'s piggy bank","Hucha de {k}"],
+ forecast:["Previsão para daqui a 12 meses: <b>{0}</b>","Forecast for 12 months from now: <b>{0}</b>","Previsión a 12 meses: <b>{0}</b>"],
+ saved_by_you:["Poupado por você","Saved by you","Ahorrado por ti"], dad_bonus:["Bônus do {d}","Bonus from {d}","Bono de {d}"],
+ bank_int:["Juros do banco","Bank interest","Intereses del banco"], already_wd:["Já retirado","Already withdrawn","Ya retirado"],
+ progress_aria:["Progresso do plano","Plan progress","Progreso del plan"],
+ progress_txt:["{0}% do objetivo de {1}","{0}% of the {1} goal","{0}% del objetivo de {1}"],
+ grow_title:["Dinheiro que cresce sozinho","Money that grows on its own","Dinero que crece solo"],
+ grow_p:["Se poupar todos os meses, em 12 meses o bônus e os juros somam <b>{0}</b> que não saíram do seu bolso.","If you save every month, in 12 months the bonus and interest add up to <b>{0}</b> that didn't come out of your pocket.","Si ahorras todos los meses, en 12 meses el bono y los intereses suman <b>{0}</b> que no salieron de tu bolsillo."],
+ bonus_fc:["Bônus previsto","Expected bonus","Bono previsto"], int_fc:["Juros previstos","Expected interest","Intereses previstos"],
+ chart_title:["Como o cofre cresce","How the piggy bank grows","Cómo crece la hucha"],
+ chart_p:["Linha grossa: o saldo. Pontos: meses já depositados.","Thick line: the balance. Dots: months already deposited.","Línea gruesa: el saldo. Puntos: meses ya depositados."],
+ chart_aria:["Gráfico do saldo ao longo de 12 meses","Chart of the balance over 12 months","Gráfico del saldo a lo largo de 12 meses"],
+ leg_bal:["Saldo com juros e bônus","Balance with interest and bonus","Saldo con intereses y bono"],
+ leg_cum:["Só o que você poupa","Only what you save","Solo lo que ahorras"],
+ leg_diff:["Diferença: o dinheiro que cresce sozinho","Difference: money that grows on its own","Diferencia: el dinero que crece solo"],
+ months_h:["Os 12 meses","The 12 months","Los 12 meses"],
+ months_p_dad:["Altere a mesada ou o valor poupado de cada mês e confirme quando o depósito for feito.","Edit the allowance or the amount saved for each month and confirm when the deposit is made.","Edita la paga o lo ahorrado de cada mes y confirma cuando se haga el depósito."],
+ months_p_kid:["Aqui você vê, mês a mês, como seu dinheiro cresce.","Here you see, month by month, how your money grows.","Aquí ves, mes a mes, cómo crece tu dinero."],
+ reset_months:["Restaurar valores do plano","Restore plan values","Restaurar valores del plan"], print:["Imprimir","Print","Imprimir"],
+ th_month:["Mês","Month","Mes"], th_allow:["Mesada","Allowance","Paga"], th_saved:["Poupado","Saved","Ahorrado"], th_spent:["Gasto","Spent","Gastado"],
+ th_int:["Juros","Interest","Intereses"], th_bonus:["Bônus","Bonus","Bono"], th_wd:["Retirada","Withdrawal","Retiro"], th_bal:["Saldo","Balance","Saldo"], total:["Total","Total","Total"],
+ aria_allow:["Mesada de {0}","Allowance for {0}","Paga de {0}"], aria_saved:["Poupado em {0}","Saved in {0}","Ahorrado en {0}"],
+ confirm:["Confirmar","Confirm","Confirmar"], unconfirm:["Desfazer","Undo","Deshacer"], toast_unconfirmed:["{0}: confirmação desfeita","{0}: confirmation undone","{0}: confirmación deshecha"],
+ months_note:["A mesada entra no início do mês e já rende juros do banco desde o primeiro dia. O bônus do pai é pago no fim do mês. Retiradas saem no início do mês.","The allowance is deposited at the start of the month and earns bank interest from day one. Dad's bonus is paid at month-end. Withdrawals come out at the start of the month.","La paga se ingresa al inicio del mes y genera intereses desde el primer día. El bono del padre se paga a fin de mes. Los retiros salen al inicio del mes."],
+ toast_confirmed:["{0} confirmado","{0} confirmed","{0} confirmado"],
+ confirm_reset:["Restaurar a mesada e a poupança de todos os meses para o valor do plano? As confirmações são mantidas.","Restore allowance and savings for all months to the plan values? Confirmations are kept.","¿Restaurar la paga y el ahorro de todos los meses a los valores del plan? Las confirmaciones se mantienen."],
+ dreams_h:["Os sonhos de {k}","{k}'s dreams","Los sueños de {k}"],
+ dreams_p:["Escolher um objetivo dá sentido a cada euro poupado.","Choosing a goal gives meaning to every euro saved.","Elegir un objetivo da sentido a cada euro ahorrado."],
+ bought_tag:["Comprado","Bought","Comprado"], bought_txt:["Sonho realizado com o dinheiro do cofre!","Dream fulfilled with the piggy bank money!","¡Sueño cumplido con el dinero de la hucha!"],
+ dream_have:["Você já tem o dinheiro! Registre a retirada em «Retiradas».","You already have the money! Record the withdrawal under “Withdrawals”.","¡Ya tienes el dinero! Registra el retiro en «Retiros»."],
+ dream_reach:["Você chega lá em {0} (faltam {1})","You'll get there in {0} ({1} to go)","Llegas en {0} (faltan {1})"],
+ dream_no:["Com este plano não chega em 12 meses. Faltam {0} no fim do ano.","At this pace it won't be enough in 12 months. {0} short at year end.","Con este plan no alcanza en 12 meses. Faltan {0} a fin de año."],
+ remove:["remover","remove","quitar"],
+ dream_empty:["Ainda não há sonhos. Escreva o primeiro: uma bicicleta, uma guitarra, uma viagem…","No dreams yet. Write the first one: a bike, a guitar, a trip…","Aún no hay sueños. Escribe el primero: una bici, una guitarra, un viaje…"],
+ dream_name_ph:["O que você quer comprar?","What do you want to buy?","¿Qué quieres comprar?"], price_ph:["Preço (€)","Price (€)","Precio (€)"],
+ add_dream:["Adicionar sonho","Add dream","Añadir sueño"], dream_added:["Sonho adicionado","Dream added","Sueño añadido"], dream_aria:["Nome do sonho","Dream name","Nombre del sueño"],
+ dream_tip:["Dica para conversar: o que é uma <b>necessidade</b> e o que é um <b>desejo</b>? Um sonho grande pode merecer esperar alguns meses.","Conversation tip: what is a <b>need</b> and what is a <b>want</b>? A big dream may be worth waiting a few months for.","Idea para conversar: ¿qué es una <b>necesidad</b> y qué es un <b>deseo</b>? Un sueño grande puede merecer esperar unos meses."],
+ wd_h:["Retiradas do cofre","Piggy bank withdrawals","Retiros de la hucha"],
+ wd_p:["Quando o dinheiro poupado é usado, registre aqui para o saldo continuar certo.","When saved money is spent, record it here so the balance stays right.","Cuando se usa el dinero ahorrado, regístralo aquí para que el saldo siga correcto."],
+ wd_avail:["Disponível no cofre","Available in the piggy bank","Disponible en la hucha"], wd_avail_p:["Saldo atual, já descontadas as retiradas.","Current balance, after withdrawals.","Saldo actual, ya descontados los retiros."],
+ wd_cost_h:["O custo de retirar","The cost of withdrawing","El costo de retirar"],
+ wd_cost:["Você já retirou <b>{0}</b>. Isso reduz o saldo final em <b>{1}</b>: {0} que saíram e <b>{2}</b> de juros e bônus que esse dinheiro ainda renderia.","You have withdrawn <b>{0}</b> so far. That lowers the final balance by <b>{1}</b>: {0} that left and <b>{2}</b> of interest and bonus that money would still have earned.","Ya retiraste <b>{0}</b>. Eso reduce el saldo final en <b>{1}</b>: {0} que salieron y <b>{2}</b> de intereses y bono que ese dinero aún habría generado."],
+ wd_cost_none:["Nenhuma retirada até agora. O dinheiro que fica no cofre continua rendendo juros e bônus.","No withdrawals so far. Money left in the piggy bank keeps earning interest and bonus.","Ningún retiro hasta ahora. El dinero que queda en la hucha sigue generando intereses y bono."],
+ wd_form_h:["Registrar retirada","Record a withdrawal","Registrar retiro"],
+ wd_form_p:["A retirada é descontada no início do mês escolhido, antes dos juros e do bônus. Se for para um sonho, ele fica marcado como comprado.","The withdrawal comes out at the start of the chosen month, before interest and bonus. If it's for a dream, it's marked as bought.","El retiro se descuenta al inicio del mes elegido, antes de los intereses y el bono. Si es para un sueño, queda marcado como comprado."],
+ wd_amt:["Valor (€)","Amount (€)","Importe (€)"], wd_for:["Para quê?","What for?","¿Para qué?"], wd_nogoal:["Sem sonho específico","No specific dream","Sin sueño concreto"],
+ wd_submit:["Registrar retirada","Record withdrawal","Registrar retiro"], wd_done:["Retirada registrada","Withdrawal recorded","Retiro registrado"],
+ wd_aria_amt:["Valor da retirada","Withdrawal amount","Importe del retiro"], wd_aria_month:["Mês da retirada","Withdrawal month","Mes del retiro"], wd_aria_note:["Motivo","Reason","Motivo"], wd_aria_goal:["Sonho","Dream","Sueño"],
+ wd_kid:["Quer usar o dinheiro do cofre? Converse com o {d}, que registra a retirada aqui.","Want to use the piggy bank money? Talk to your {d}, who records the withdrawal here.","¿Quieres usar el dinero de la hucha? Habla con tu {d}, que registra el retiro aquí."],
+ wd_hist:["Histórico","History","Historial"], wd_none:["Nenhuma retirada registrada.","No withdrawals recorded.","Ningún retiro registrado."],
+ wd_default:["Retirada","Withdrawal","Retiro"], wd_for_dream:["para o sonho «{0}»","for the dream “{0}”","para el sueño «{0}»"], undo:["desfazer","undo","deshacer"],
+ wd_insuff:["Saldo insuficiente em {0}: {1}","Not enough balance in {0}: {1}","Saldo insuficiente en {0}: {1}"],
+ sim_h:["E se eu poupar…?","What if I save…?","¿Y si ahorro…?"],
+ sim_p:["Mexa no controle e veja o que acontece ao fim de 12 meses. Não altera o plano.","Move the slider and see what happens after 12 months. It doesn't change the plan.","Mueve el control y mira qué pasa al cabo de 12 meses. No cambia el plan."],
+ sim_label:["Eu poupo por mês:","I save per month:","Ahorro al mes:"],
+ sim_bal:["Saldo em 12 meses","Balance in 12 months","Saldo en 12 meses"], sim_bonus:["Bônus do {d}","Bonus from {d}","Bono de {d}"],
+ sim_spend:["Você pode gastar","You can spend","Puedes gastar"], sim_lost:["A menos do que se poupasse tudo","Less than if you saved it all","Menos que si ahorrases todo"],
+ sim_max:["Você já está poupando o máximo","You're already saving the max","Ya estás ahorrando el máximo"],
+ sim_more_h:["Poupar mais compensa","Saving more pays off","Ahorrar más compensa"],
+ sim_more_p:["Saldo ao fim de 12 meses, de acordo com o que você poupa todos os meses.","Balance after 12 months, depending on what you save each month.","Saldo al cabo de 12 meses, según lo que ahorres cada mes."],
+ learn_h:["Aprender a cuidar do dinheiro","Learning to look after money","Aprender a cuidar el dinero"],
+ learn_p:["Ideias simples, com os números do plano de vocês.","Simple ideas, using the numbers from your plan.","Ideas sencillas, con los números de vuestro plan."],
+ l1_h:["Poupar primeiro","Save first","Ahorrar primero"],
+ l1_p:["Antes de gastar, separe a parte que vai poupar. Neste plano, de cada {0} ficam {1} no cofre.","Before spending, set aside the part you'll save. In this plan, out of every {0}, {1} goes into the piggy bank.","Antes de gastar, aparta la parte que vas a ahorrar. En este plan, de cada {0} quedan {1} en la hucha."],
+ l2_h:["O bônus do {d}","The bonus from {d}","El bono de {d}"],
+ l2_p:["O {d} acrescenta {0}% (até {1} por mês) a quem poupa. É como um prêmio por ter paciência: em 12 meses somam <b>{2}</b>.","Your {d} adds {0}% (up to {1} a month) for saving. It's a reward for patience: over 12 months it adds up to <b>{2}</b>.","Tu {d} añade un {0}% (hasta {1} al mes) a quien ahorra. Es un premio por tener paciencia: en 12 meses suman <b>{2}</b>."],
+ l3_h:["Juros: o dinheiro trabalhando","Interest: money at work","Intereses: el dinero trabajando"],
+ l3_p:["O banco paga {0}% ao ano por você guardar lá o dinheiro. Parece pouco, mas o saldo cresce todos os meses: <b>{1}</b> em 12 meses.","The bank pays {0}% a year for keeping your money there. It seems small, but the balance grows every month: <b>{1}</b> in 12 months.","El banco paga un {0}% al año por guardar allí el dinero. Parece poco, pero el saldo crece cada mes: <b>{1}</b> en 12 meses."],
+ l4_h:["Necessidade ou desejo?","Need or want?","¿Necesidad o deseo?"],
+ l4_p:["Necessidade é o que você precisa. Desejo é o que gostaria de ter. Os dois são normais, mas os desejos podem esperar pelo cofre.","A need is what you must have. A want is what you'd like to have. Both are normal, but wants can wait for the piggy bank.","Una necesidad es lo que necesitas. Un deseo es lo que te gustaría tener. Ambos son normales, pero los deseos pueden esperar a la hucha."],
+ chat_h:["Conversa de pai e filha","Dad & daughter chat","Charla de padre e hija"], chat_note:["A pergunta muda todos os dias.","The question changes every day.","La pregunta cambia cada día."],
+ q1:["Se você tivesse que escolher só uma coisa para comprar este mês, qual seria? Por quê?","If you could buy only one thing this month, what would it be? Why?","Si solo pudieras comprar una cosa este mes, ¿cuál sería? ¿Por qué?"],
+ q2:["O que é uma necessidade e o que é um desejo? Dê um exemplo de cada.","What is a need and what is a want? Give an example of each.","¿Qué es una necesidad y qué es un deseo? Pon un ejemplo de cada una."],
+ q3:["Qual foi a melhor compra que você fez? E uma de que se arrependeu?","What's the best purchase you've made? And one you regret?","¿Cuál fue la mejor compra que hiciste? ¿Y una de la que te arrepentiste?"],
+ q4:["Se você poupar 5 € a mais por mês, o que poderá ter daqui a um ano?","If you save €5 more a month, what could you have a year from now?","Si ahorras 5 € más al mes, ¿qué podrás tener dentro de un año?"],
+ q5:["Por que você acha que o banco paga juros a quem deixa o dinheiro lá?","Why do you think the bank pays interest to people who leave money there?","¿Por qué crees que el banco paga intereses a quien deja allí el dinero?"],
+ q6:["Você prefere ter agora uma coisa pequena ou esperar por uma maior? O que acontece se esperar?","Would you rather have something small now or wait for something bigger? What happens if you wait?","¿Prefieres tener ahora algo pequeño o esperar por algo mayor? ¿Qué pasa si esperas?"],
+ set_h:["Ajustes","Settings","Ajustes"], set_p_dad:["Aparência, idioma e as premissas do plano (as mesmas da planilha Excel).","Appearance, language and the plan assumptions (the same as the Excel spreadsheet).","Apariencia, idioma y las premisas del plan (las mismas de la hoja de Excel)."],
+ set_p_kid:["Escolha as cores e o idioma do app. O plano só o {d} altera.","Choose the app's colors and language. Only your {d} can change the plan.","Elige los colores y el idioma de la app. El plan solo lo cambia tu {d}."],
+ look_h:["Aparência e idioma","Appearance & language","Apariencia e idioma"], lang_label:["Idioma","Language","Idioma"], theme_label:["Cores","Colors","Colores"],
+ th_classic:["Clássico","Classic","Clásico"], th_ocean:["Oceano","Ocean","Océano"], th_forest:["Floresta","Forest","Bosque"], th_lav:["Lavanda","Lavender","Lavanda"], th_sunset:["Pôr do sol","Sunset","Atardecer"], th_custom:["Personalizado","Custom","Personalizado"],
+ c_dad:["Cor do pai","Dad's color","Color del padre"], c_kid:["Cor da filha","Daughter's color","Color de la hija"],
+ plan_h:["Plano e valores","Plan and amounts","Plan e importes"],
+ f_kid:["Nome da filha","Daughter's name","Nombre de la hija"], f_dad:["Como a filha chama você","What your daughter calls you","Cómo te llama tu hija"],
+ f_allow:["Mesada mensal (€)","Monthly allowance (€)","Paga mensual (€)"], f_save:["Valor poupado por mês (€)","Amount saved per month (€)","Ahorro por mes (€)"],
+ f_save_h:["Nunca passa da mesada do mês.","Never exceeds the month's allowance.","Nunca supera la paga del mes."],
+ f_bpct:["Bônus do pai (%)","Dad's bonus (%)","Bono del padre (%)"], f_bcap:["Teto do bônus por mês (€)","Bonus cap per month (€)","Tope del bono por mes (€)"],
+ f_base:["Base do bônus","Bonus base","Base del bono"], f_base_h:["Sobre o que se calcula a porcentagem.","What the percentage is applied to.","Sobre qué se calcula el porcentaje."],
+ base_acc:["Saldo acumulado","Accumulated balance","Saldo acumulado"], base_month:["Poupança do mês","Savings of the month","Ahorro del mes"],
+ f_tae:["Taxa da conta remunerada (% ao ano)","Savings account rate (% per year)","Tasa de la cuenta remunerada (% anual)"],
+ f_tae_h:["Considera TAE = TIN, como na planilha.","Assumes effective rate = nominal rate, as in the spreadsheet.","Considera TAE = TIN, como en la hoja."],
+ f_init:["Saldo inicial (€)","Initial balance (€)","Saldo inicial (€)"], f_start:["Mês de início","Start month","Mes de inicio"],
+ save_set:["Salvar ajustes","Save settings","Guardar ajustes"], set_saved:["Ajustes salvos","Settings saved","Ajustes guardados"],
+ bk_h:["Backup","Backup","Copia de seguridad"],
+ bk_p:["Os dados ficam salvos neste navegador. Exporte um arquivo para guardar no OneDrive ou levar para outro computador.","Data is stored in this browser. Export a file to keep in OneDrive or move to another computer.","Los datos se guardan en este navegador. Exporta un archivo para guardarlo en OneDrive o llevarlo a otro ordenador."],
+ bk_exp:["Exportar dados","Export data","Exportar datos"], bk_imp:["Importar dados","Import data","Importar datos"], bk_wipe:["Apagar tudo","Erase everything","Borrar todo"],
+ imp_ok:["Dados importados","Data imported","Datos importados"], imp_bad:["Arquivo inválido","Invalid file","Archivo no válido"],
+ wipe_confirm:["Apagar todos os dados e recomeçar? Isto não pode ser desfeito.","Erase all data and start over? This cannot be undone.","¿Borrar todos los datos y empezar de nuevo? No se puede deshacer."],
+ t_gastos:["Gastos","Spending","Gastos"],
+ sp_h:["Gastos do mês","Spending by month","Gastos del mes"],
+ sp_p:["Anote o que foi comprado com a parte da mesada que não foi poupada. Assim fica fácil ver para onde o dinheiro vai.","Note what was bought with the part of the allowance that wasn't saved. It makes it easy to see where the money goes.","Anota lo que se compró con la parte de la paga que no se ahorró. Así es fácil ver adónde va el dinero."],
+ sp_month:["Mês","Month","Mes"], sp_plan:["Para gastar no mês","To spend this month","Para gastar en el mes"], sp_logged:["Já anotado","Logged so far","Ya anotado"], sp_left:["Ainda disponível","Still available","Aún disponible"],
+ sp_over:["Passou {0} do previsto neste mês. Dá para compensar poupando um pouco mais no próximo.","You went {0} over plan this month. You can make up for it by saving a bit more next month.","Te pasaste {0} de lo previsto este mes. Puedes compensarlo ahorrando un poco más el próximo."],
+ sp_ok:["Dentro do previsto. Continue assim!","Within plan. Keep it up!","Dentro de lo previsto. ¡Sigue así!"],
+ sp_note:["O que comprou?","What did you buy?","¿Qué compraste?"], sp_add:["Anotar gasto","Add expense","Anotar gasto"], sp_added:["Gasto anotado","Expense added","Gasto anotado"],
+ sp_cat_aria:["Categoria","Category","Categoría"], sp_month_aria:["Mês dos gastos","Month of spending","Mes de los gastos"],
+ cat_snacks:["Doces e lanches","Snacks & treats","Dulces y meriendas"], cat_fun:["Jogos e diversão","Games & fun","Juegos y diversión"], cat_gifts:["Presentes","Gifts","Regalos"], cat_stuff:["Roupas e material","Clothes & supplies","Ropa y material"], cat_other:["Outros","Other","Otros"],
+ sp_by_cat:["Por categoria · {0}","By category · {0}","Por categoría · {0}"], sp_year:["No ano todo","Whole year","Todo el año"], sp_list:["Gastos de {0}","Expenses in {0}","Gastos de {0}"], sp_none:["Nenhum gasto anotado neste mês.","No expenses logged this month.","Ningún gasto anotado este mes."],
+ sp_tip:["O dinheiro gasto não sai do cofre: vem da parte da mesada que não foi poupada.","Spent money doesn't come out of the piggy bank: it comes from the part of the allowance you didn't save.","El dinero gastado no sale de la hucha: viene de la parte de la paga que no se ahorró."],
+ goal_by_none:["Sem prazo","No deadline","Sin plazo"], goal_by_aria:["Prazo do sonho","Dream deadline","Plazo del sueño"],
+ goal_ok:["Prazo {0}: no ritmo, o plano chega a tempo.","Deadline {0}: on track, the plan gets there in time.","Plazo {0}: vas bien, el plan llega a tiempo."],
+ goal_short:["Prazo {0}: faltam {1}. Para chegar a tempo, poupe cerca de {2} a mais por mês.","Deadline {0}: {1} short. To make it in time, save about {2} more each month.","Plazo {0}: faltan {1}. Para llegar a tiempo, ahorra unos {2} más cada mes."],
+ goal_imp:["Prazo {0}: faltam {1} e nem poupando toda a mesada dá tempo. Que tal um prazo mais longo?","Deadline {0}: {1} short, and even saving the whole allowance isn't enough. How about a later deadline?","Plazo {0}: faltan {1} y ni ahorrando toda la paga alcanza. ¿Qué tal un plazo más largo?"],
+ goal_past:["O prazo ({0}) já passou.","The deadline ({0}) has passed.","El plazo ({0}) ya pasó."],
+ badges_h:["Conquistas","Achievements","Logros"], badges_p:["{0} de {1} conquistadas","{0} of {1} earned","{0} de {1} conseguidos"], badge_new:["Nova conquista: {0}","New achievement: {0}","Nuevo logro: {0}"],
+ b_first:["Primeiro depósito","First deposit","Primer depósito"], b_first_d:["Confirme o primeiro mês.","Confirm the first month.","Confirma el primer mes."],
+ b_streak:["Constância","Consistency","Constancia"], b_streak_d:["Cumpra a meta de poupança 3 meses seguidos.","Hit the savings goal 3 months in a row.","Cumple la meta de ahorro 3 meses seguidos."],
+ b_100:["Cofre de 100 €","€100 piggy bank","Hucha de 100 €"], b_100_d:["Chegue a 100 € no cofre.","Reach €100 in the piggy bank.","Llega a 100 € en la hucha."],
+ b_500:["Cofre de 500 €","€500 piggy bank","Hucha de 500 €"], b_500_d:["Chegue a 500 € no cofre.","Reach €500 in the piggy bank.","Llega a 500 € en la hucha."],
+ b_dream:["Sonho realizado","Dream come true","Sueño cumplido"], b_dream_d:["Compre um sonho com o dinheiro do cofre.","Buy a dream with piggy bank money.","Compra un sueño con el dinero de la hucha."],
+ b_budget:["Gasto sob controle","Spending under control","Gasto bajo control"], b_budget_d:["Anote os gastos de um mês sem passar do previsto.","Log a month's spending without going over plan.","Anota los gastos de un mes sin pasarte de lo previsto."],
+ b_tracker:["Detetive dos gastos","Spending detective","Detective de gastos"], b_tracker_d:["Anote 10 gastos.","Log 10 expenses.","Anota 10 gastos."],
+ b_patient:["Paciência de ouro","Golden patience","Paciencia de oro"], b_patient_d:["Confirme 6 meses sem fazer retiradas.","Confirm 6 months without any withdrawals.","Confirma 6 meses sin hacer retiros."],
+ b_year:["Ano completo","Full year","Año completo"], b_year_d:["Confirme os 12 meses.","Confirm all 12 months.","Confirma los 12 meses."],
+ ct_h:["Quanto tempo leva?","How long will it take?","¿Cuánto tarda?"],
+ ct_p:["Digite o preço do que você quer e veja em quanto tempo chega lá, poupando como no plano.","Type the price of what you want and see how long it takes, saving as in the plan.","Escribe el precio de lo que quieres y mira cuánto tardas, ahorrando como en el plan."],
+ ct_res:["Em <b>{0}</b>, chegando em {1}.","In <b>{0}</b>, by {1}.","En <b>{0}</b>, llegando en {1}."],
+ ct_m1:["1 mês","1 month","1 mes"], ct_mn:["{0} meses","{0} months","{0} meses"],
+ ct_split:["Desses {0}: {1} saíram do seu bolso, {2} foram bônus do {d} e {3} juros do banco.","Of that {0}: {1} came from you, {2} was bonus from {d} and {3} bank interest.","De esos {0}: {1} salieron de ti, {2} fueron bono de {d} y {3} intereses del banco."],
+ ct_nobonus:["Sem o bônus levaria {0}: o bônus encurta a espera em {1}.","Without the bonus it would take {0}: the bonus shortens the wait by {1}.","Sin el bono tardarías {0}: el bono acorta la espera en {1}."],
+ ct_never:["Com poupança zero o cofre não cresce. Aumente o valor poupado em Ajustes.","With zero savings the piggy bank doesn't grow. Raise the amount saved in Settings.","Con ahorro cero la hucha no crece. Sube el ahorro en Ajustes."],
+ ct_long:["Mais de 20 anos. Tente um valor menor!","More than 20 years. Try a smaller amount!","Más de 20 años. ¡Prueba con una cantidad menor!"],
+ ny_h:["Ano concluído","Year complete","Año completado"],
+ ny_p:["Os 12 meses chegaram ao fim. Comece um novo ano: o saldo final de {0} vira o saldo inicial e os meses voltam a zero.","The 12 months are over. Start a new year: the final balance of {0} becomes the opening balance and the months reset.","Los 12 meses terminaron. Empieza un nuevo año: el saldo final de {0} pasa a ser el saldo inicial y los meses vuelven a cero."],
+ ny_kid:["Os 12 meses chegaram ao fim! Peça ao {d} para começar o novo ano e o seu cofre continua de onde parou.","The 12 months are over! Ask your {d} to start the new year and your piggy bank carries on where it stopped.","¡Los 12 meses terminaron! Pídele a tu {d} que empiece el nuevo año y tu hucha sigue donde se quedó."],
+ ny_btn:["Começar novo ano","Start new year","Empezar nuevo año"],
+ ny_confirm:["Começar um novo ano? O ano atual vai para o histórico e o saldo final de {0} passa para o novo ano. As retiradas e os gastos anotados também voltam a zero.","Start a new year? The current year goes to the history and the final balance of {0} carries over. Withdrawals and logged expenses also reset.","¿Empezar un nuevo año? El año actual pasa al historial y el saldo final de {0} se traslada. Los retiros y los gastos anotados también se reinician."],
+ ny_unconf:[" Há {0} mês(es) ainda sem confirmar; eles contam como previstos."," {0} month(s) are still unconfirmed; they count as forecast."," Hay {0} mes(es) sin confirmar; cuentan como previstos."],
+ ny_done:["Novo ano começado: {0}","New year started: {0}","Nuevo año empezado: {0}"],
+ ny_set_h:["Novo ano","New year","Nuevo año"],
+ ny_set_p:["Guarda o ano atual no histórico e leva o saldo final para o próximo. Normalmente se faz quando os 12 meses terminam.","Saves the current year in the history and carries the final balance to the next. Usually done when the 12 months end.","Guarda el año actual en el historial y lleva el saldo final al siguiente. Normalmente se hace cuando terminan los 12 meses."],
+ hist_h:["Anos anteriores","Previous years","Años anteriores"], hist_p:["O cofre continua de onde parou.","The piggy bank carries on from where it stopped.","La hucha continúa donde se quedó."],
+ hist_period:["Período","Period","Período"], hist_dreams:["Sonhos realizados: {0}","Dreams achieved: {0}","Sueños cumplidos: {0}"]
+};
+const LANGS = {pt:"pt-BR", en:"en-IE", es:"es-ES"}, LIDX = {pt:0, en:1, es:2};
+const THEMES = {
+  classic:["#1F5C5A","#E8735A","th_classic"], ocean:["#1D5E8F","#F2994A","th_ocean"], forest:["#2E6B3F","#D9628A","th_forest"],
+  lavender:["#5B4B8A","#E8805F","th_lav"], sunset:["#8A3B4A","#E0A030","th_sunset"]
+};
+
+/* ---------- estado ---------- */
+const KEY = "mesada-ml-v1";
+const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); };
+const DEFAULTS = {
+  filha:"Maria Luiza", pai:"",
+  mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], role:"pai",
+  lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
+};
+let S = load();
+let tab = "inicio";
+let sim = null;
+
+function load(){
+  try{ const raw = JSON.parse(localStorage.getItem(KEY)); if(raw) return Object.assign(structuredClone(DEFAULTS), raw); }catch(e){}
+  return structuredClone(DEFAULTS);
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- idioma ---------- */
+const esc = x => String(x).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const loc = () => LANGS[S.lang] || LANGS.pt;
+function t(k, ...a){
+  const e = D[k]; let s = e ? (e[LIDX[S.lang]] ?? e[0]) : k;
+  s = s.replace(/\{(\d)\}/g, (m,i)=> a[i] ?? "");
+  return s.replace(/\{d\}/g, esc((S.pai || D.dad[LIDX[S.lang]]).toLowerCase())).replace(/\{k\}/g, esc(S.filha));
+}
+const dadName = () => esc(S.pai || D.dad[LIDX[S.lang]]);
+const fmts = {};
+function money(n){ const l = loc(); return (fmts[l] ||= new Intl.NumberFormat(l,{style:"currency",currency:"EUR"})).format(n); }
+function money0(n){ const l = loc()+"0"; return (fmts[l] ||= new Intl.NumberFormat(loc(),{style:"currency",currency:"EUR",maximumFractionDigits:0})).format(n); }
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- cores ---------- */
+function colors(){
+  if(S.theme==="custom") return {pai:S.cPai, filha:S.cFilha};
+  const th = THEMES[S.theme] || THEMES.classic; return {pai:th[0], filha:th[1]};
+}
+function applyTheme(){
+  const c = colors(), r = document.documentElement.style;
+  r.setProperty("--teal", c.pai); r.setProperty("--coral", c.filha);
+}
+
+/* ---------- cálculo (espelha a planilha Excel) ---------- */
+function calc(s, forceSaved){
+  const r = Math.pow(1 + s.tae/100, 1/12) - 1;
+  let bal = s.initial, cum = s.initial;
+  const rows = [];
+  let tot = {received:0, saved:0, spent:0, interest:0, bonus:0, withdrawn:0};
+  const wd = s.withdrawals || [];
+  for(let i=0;i<12;i++){
+    const o = (forceSaved==null && s.months[i]) || {};
+    const received = o.received ?? s.mesada;
+    const want = forceSaved!=null ? forceSaved : (o.saved ?? s.save);
+    const saved = Math.max(0, Math.min(want, received));
+    const spent = received - saved;
+    const wreq = wd.filter(w=>w.i===i).reduce((a,w)=>a+w.amount,0);
+    const open = Math.max(0, bal - wreq), withdrawn = bal - open;
+    bal = open;
+    /* a mesada entra no início do mês e rende juros desde o 1.º dia; o bônus é pago no fim do mês */
+    const interest = (bal + saved) * r;
+    const base = s.base==="month" ? saved : bal + interest + saved;
+    const bonus = Math.min(s.bonusCap, s.bonusPct/100 * base);
+    bal = bal + interest + saved + bonus;
+    cum = Math.max(0, cum - withdrawn) + saved;
+    rows.push({i, received, saved, spent, interest, base, bonus, bal, cum, open, withdrawn, done:!!(s.months[i] && s.months[i].done)});
+    tot.received+=received; tot.saved+=saved; tot.spent+=spent; tot.interest+=interest; tot.bonus+=bonus; tot.withdrawn+=withdrawn;
+  }
+  return {rows, tot, final:bal};
+}
+
+/* ---------- utilidades ---------- */
+function monthDate(i){ const [y,m] = S.start.split("-").map(Number); return new Date(y, m-1+i, 1); }
+const monthLong = i => cap(monthDate(i).toLocaleDateString(loc(),{month:"long",year:"numeric"}));
+const monthShort = i => cap(monthDate(i).toLocaleDateString(loc(),{month:"short"}).replace(".",""));
+function currentIdx(){ const [y,m] = S.start.split("-").map(Number); const d=new Date(); return (d.getFullYear()-y)*12 + d.getMonth()-(m-1); }
+function toast(x){ const el=document.getElementById("toast"); el.textContent=x; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),2200); }
+const isPai = () => S.role==="pai";
+const boughtGoal = id => (S.withdrawals||[]).some(w=>w.goal===id);
+const newId = () => Date.now()*1000 + Math.floor(Math.random()*1000);
+
+function status(){
+  const c = calc(S);
+  let last = -1; c.rows.forEach(r=>{ if(r.done) last = r.i; });
+  const nx = last + 1;
+  const now = nx < 12 ? c.rows[nx].open : c.rows[last].bal;
+  const done = c.rows.filter(r=>r.done);
+  return {c, last, now,
+    bonusSoFar: done.reduce((a,r)=>a+r.bonus,0),
+    interestSoFar: done.reduce((a,r)=>a+r.interest,0),
+    savedSoFar: done.reduce((a,r)=>a+r.saved,0),
+    withdrawnSoFar: c.rows.filter(r=>r.i<=nx).reduce((a,r)=>a+r.withdrawn,0)};
+}
+
+/* ---------- ilustração Pai & Filha + árvore ---------- */
+function scene(p){
+  p = Math.max(0, Math.min(1, p));
+  const col = colors();
+  const trunkH = 46 + 74*p, cx = 360, base = 232;
+  const crownR = 22 + 62*p, cy = base - trunkH - crownR*0.55;
+  const n = Math.round(p*16);
+  let coins = "";
+  for(let k=0;k<n;k++){
+    const a = k*2.39996, rr = crownR*0.78*Math.sqrt((k+.6)/16);
+    coins += `<circle cx="${(cx+Math.cos(a)*rr).toFixed(1)}" cy="${(cy+Math.sin(a)*rr*0.9).toFixed(1)}" r="6.5" fill="#E9B44C" stroke="#B98618" stroke-width="1.5"/>`;
+  }
+  return `<svg viewBox="0 0 480 250" role="img" aria-label="${esc(t("scene_aria"))}">
+    <ellipse cx="240" cy="236" rx="228" ry="10" fill="#E9D49A" opacity=".7"/>
+    <rect x="62" y="206" width="14" height="28" rx="5" fill="#2A3A39"/><rect x="82" y="206" width="14" height="28" rx="5" fill="#2A3A39"/>
+    <rect x="52" y="132" width="52" height="82" rx="18" fill="${col.pai}"/>
+    <circle cx="78" cy="112" r="20" fill="#E8B894"/>
+    <path d="M58 108c0-16 9-24 21-24s21 8 21 22c-8-6-14-9-21-9s-14 3-21 11z" fill="#3B2A20"/>
+    <circle cx="71" cy="114" r="2" fill="#3B2A20"/><circle cx="85" cy="114" r="2" fill="#3B2A20"/>
+    <path d="M72 122q6 5 12 0" stroke="#3B2A20" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <rect x="152" y="212" width="9" height="22" rx="4" fill="#E8B894"/><rect x="167" y="212" width="9" height="22" rx="4" fill="#E8B894"/>
+    <path d="M142 214l10-52h24l10 52z" fill="${col.filha}"/>
+    <circle cx="164" cy="144" r="16" fill="#E8B894"/>
+    <path d="M148 142c0-12 7-18 16-18s16 6 16 18c-6-5-10-7-16-7s-10 2-16 7z" fill="#5A3A26"/>
+    <circle cx="146" cy="150" r="6" fill="#5A3A26"/><circle cx="182" cy="150" r="6" fill="#5A3A26"/>
+    <circle cx="158" cy="146" r="1.7" fill="#3B2A20"/><circle cx="170" cy="146" r="1.7" fill="#3B2A20"/>
+    <path d="M159 152q5 4 10 0" stroke="#3B2A20" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M104 166 Q124 184 152 178" stroke="#E8B894" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M54 168 q-6 20 0 34" stroke="#E8B894" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M${cx-9} ${base} L${cx-5} ${base-trunkH} L${cx+5} ${base-trunkH} L${cx+9} ${base} Z" fill="#8A5A36"/>
+    <circle cx="${cx}" cy="${cy}" r="${crownR}" fill="#6FB07F"/>
+    <circle cx="${cx-crownR*.55}" cy="${cy+crownR*.3}" r="${crownR*.62}" fill="#5FA371"/>
+    <circle cx="${cx+crownR*.58}" cy="${cy+crownR*.25}" r="${crownR*.6}" fill="#5FA371"/>
+    ${coins}
+    ${p<=0.02 ? `<text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6B43">${esc(t("seed"))}</text>`:""}
+  </svg>`;
+}
+
+/* ---------- gráfico ---------- */
+function chart(c){
+  const col = colors();
+  const W=640,H=260,L=52,R=14,T=14,B=30;
+  const pts = [{i:-1,bal:S.initial,cum:S.initial}].concat(c.rows);
+  const max = Math.max(10, ...pts.map(p=>p.bal)) * 1.08;
+  const x = k => L + (W-L-R) * (k/12);
+  const y = v => T + (H-T-B) * (1 - v/max);
+  const line = key => pts.map((p,k)=>`${k?"L":"M"}${x(k).toFixed(1)} ${y(p[key]).toFixed(1)}`).join(" ");
+  const area = pts.map((p,k)=>`${k?"L":"M"}${x(k).toFixed(1)} ${y(p.bal).toFixed(1)}`).join(" ")
+    + " " + pts.slice().reverse().map((p,k)=>`L${x(12-k).toFixed(1)} ${y(p.cum).toFixed(1)}`).join(" ") + "Z";
+  let grid="";
+  for(let g=0;g<=4;g++){ const v=max*g/4; grid += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#E8E0D0"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#6B7775">${money0(v)}</text>`; }
+  let xl=""; for(let k=1;k<=12;k++){ if(k%2===0||k===1||k===12) xl += `<text x="${x(k)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#6B7775">${monthShort(k-1)}</text>`; }
+  const dots = c.rows.filter(r=>r.done).map(r=>`<circle cx="${x(r.i+1)}" cy="${y(r.bal)}" r="5" fill="${col.pai}" stroke="#fff" stroke-width="2"/>`).join("");
+  const end = c.rows[11];
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("chart_aria"))}">
+    ${grid}${xl}
+    <path d="${area}" fill="#E9B44C" opacity=".28"/>
+    <path d="${line("cum")}" fill="none" stroke="#6B7775" stroke-width="2.5" stroke-dasharray="5 5"/>
+    <path d="${line("bal")}" fill="none" stroke="${col.pai}" stroke-width="3.5" stroke-linejoin="round"/>
+    ${dots}
+    <text x="${x(12)-6}" y="${y(end.bal)-10}" text-anchor="end" font-size="13" font-weight="800" fill="${col.pai}">${money(end.bal)}</text>
+  </svg>
+  <div class="legend"><span style="--c:${col.pai}">${t("leg_bal")}</span><span style="--c:#6B7775">${t("leg_cum")}</span><span style="--c:#E9B44C">${t("leg_diff")}</span></div>`;
+}
+
+/* ---------- vistas ---------- */
+const TABS = [["inicio","t_inicio"],["meses","t_meses"],["sonhos","t_sonhos"],["retiradas","t_retiradas"],["gastos","t_gastos"],["simulador","t_sim"],["aprender","t_aprender"],["ajustes","t_ajustes"]];
+
+function viewInicio(){
+  const st = status(), c = st.c, p = c.final>0 ? st.now/c.final : 0;
+  const ci = currentIdx(); const cur = (ci>=0&&ci<12) ? c.rows[ci] : null;
+  const doneN = c.rows.filter(r=>r.done).length;
+  const greet = isPai()
+    ? `<h1>${t("greet", dadName())}</h1><p>${t("greet_dad_p", doneN)}</p>`
+    : `<h1>${t("greet", esc(S.filha))}</h1><p>${st.now>0 ? t("greet_kid_on") : t("greet_kid_off")}</p>`;
+  const allDone = doneN===12 || currentIdx()>=12;
+  const nyCard = allDone ? `<div class="note" style="margin-bottom:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between"><div><b>${t("ny_h")}</b><br>${isPai()?t("ny_p", money(c.final)):t("ny_kid")}</div>${isPai()?`<button class="btn" data-act="newyear">${t("ny_btn")}</button>`:""}</div>` : "";
+  const mesInfo = cur ? `
+    <div class="card">
+      <h3>${t("month_title", monthLong(ci))}</h3>
+      <p class="sub">${t("month_plan", money(cur.received), money(cur.saved), money(cur.spent))}</p>
+      <div class="bar coral" aria-hidden="true"><i style="width:${cur.received?cur.saved/cur.received*100:0}%"></i></div>
+      <p class="sub" style="margin-top:10px">${t("month_bonus", money(cur.bonus))}</p>
+      ${isPai()&&!cur.done?`<button class="btn small" data-act="confirm" data-i="${ci}">${t("confirm_as", monthShort(ci))}</button>`:""}
+      ${cur.done?`<span class="tag ok">${t("deposited")}</span>${isPai()?` <button class="x" data-act="unconfirm" data-i="${ci}">${t("unconfirm").toLowerCase()}</button>`:""}`:""}
+    </div>` : `
+    <div class="card"><h3>${t("plan12")}</h3><p class="sub">${t("plan12_p", monthLong(0), monthLong(11))}</p>
+    <p class="sub">${t("plan12_hint")}</p></div>`;
+  return `${nyCard}
+  <div class="hero">
+    <div class="card scene"><div class="hello">${greet}</div>${scene(p)}</div>
+    <div class="card balance">
+      <h3>${t("kid_vault")}</h3>
+      <div class="big">${money(st.now)}</div>
+      <div class="meta">${t("forecast", money(c.final))}</div>
+      <div class="pillrow">
+        <div class="pill teal"><b>${money(st.savedSoFar)}</b><span>${t("saved_by_you")}</span></div>
+        <div class="pill gold"><b>${money(st.bonusSoFar)}</b><span>${t("dad_bonus")}</span></div>
+        <div class="pill coral"><b>${money(st.interestSoFar)}</b><span>${t("bank_int")}</span></div>
+        ${st.withdrawnSoFar>0?`<div class="pill grey"><b>${money(st.withdrawnSoFar)}</b><span>${t("already_wd")}</span></div>`:""}
+      </div>
+      <div style="margin-top:18px"><div class="bar" aria-label="${esc(t("progress_aria"))}"><i style="width:${(p*100).toFixed(1)}%"></i></div>
+      <div class="legend" style="margin-top:6px">${t("progress_txt", Math.round(p*100), money(c.final))}</div></div>
+    </div>
+  </div>
+  <div class="grid2">
+    ${mesInfo}
+    <div class="card"><h3>${t("grow_title")}</h3>
+      <p class="sub">${t("grow_p", money(c.tot.bonus+c.tot.interest))}</p>
+      <div class="pillrow" style="margin-top:0"><div class="pill gold"><b>${money(c.tot.bonus)}</b><span>${t("bonus_fc")}</span></div><div class="pill coral"><b>${money(c.tot.interest)}</b><span>${t("int_fc")}</span></div></div></div>
+  </div>
+  <div class="card stack"><h3>${t("chart_title")}</h3><p class="sub">${t("chart_p")}</p>${chart(c)}</div>
+  ${viewBadges()}${viewHistory()}`;
+}
+
+function viewMeses(){
+  const c = calc(S), ci = currentIdx(), pai = isPai();
+  const rows = c.rows.map(r=>{
+    const rec = pai ? `<input type="number" step="0.01" min="0" value="${r.received}" data-f="received" data-i="${r.i}" aria-label="${esc(t("aria_allow", monthLong(r.i)))}">` : money(r.received);
+    const sav = pai ? `<input type="number" step="0.01" min="0" value="${r.saved}" data-f="saved" data-i="${r.i}" aria-label="${esc(t("aria_saved", monthLong(r.i)))}">` : money(r.saved);
+    const st = r.done ? `<span class="tag ok">${t("deposited")}</span>${pai?` <button class="x" data-act="unconfirm" data-i="${r.i}">${t("unconfirm").toLowerCase()}</button>`:""}` :
+      (pai ? `<button class="btn small ghost" data-act="confirm" data-i="${r.i}">${t("confirm")}</button>` : `<span class="tag wait">${t("on_way")}</span>`);
+    return `<tr class="${r.done?"done":""} ${r.i===ci?"now":""}">
+      <td><b>${monthLong(r.i)}</b></td><td>${rec}</td><td>${sav}</td><td>${money(r.spent)}</td>
+      <td>${money(r.interest)}</td><td class="bonus">${money(r.bonus)}</td><td>${r.withdrawn>0?"−"+money(r.withdrawn):"—"}</td><td><b>${money(r.bal)}</b></td><td>${st}</td></tr>`;
+  }).join("");
+  return `
+  <div class="sectionhead"><div><h2>${t("months_h")}</h2><p>${pai?t("months_p_dad"):t("months_p_kid")}</p></div>
+    <div class="row noprint">${pai?`<button class="btn ghost small" data-act="resetmonths">${t("reset_months")}</button>`:""}<button class="btn small" data-act="print">${t("print")}</button></div></div>
+  <div class="card"><div class="tablewrap"><table>
+    <thead><tr><th>${t("th_month")}</th><th>${t("th_allow")}</th><th>${t("th_saved")}</th><th>${t("th_spent")}</th><th>${t("th_int")}</th><th>${t("th_bonus")}</th><th>${t("th_wd")}</th><th>${t("th_bal")}</th><th></th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td>${t("total")}</td><td>${money(c.tot.received)}</td><td>${money(c.tot.saved)}</td><td>${money(c.tot.spent)}</td><td>${money(c.tot.interest)}</td><td>${money(c.tot.bonus)}</td><td>${c.tot.withdrawn>0?"−"+money(c.tot.withdrawn):"—"}</td><td>${money(c.final)}</td><td></td></tr></tfoot>
+  </table></div>
+  <p class="sub" style="margin:12px 0 0">${t("months_note")}</p></div>`;
+}
+
+function viewSonhos(){
+  const st = status(), c = st.c;
+  const items = S.goals.map((g,k)=>{
+    const bought = boughtGoal(g.id);
+    const reach = c.rows.find(r=>r.bal>=g.price);
+    const pct = bought ? 100 : Math.min(100, st.now/g.price*100);
+    const when = bought ? `<span class="tag ok">${t("bought_tag")}</span> ${t("bought_txt")}` :
+      st.now>=g.price ? t("dream_have") :
+      reach ? t("dream_reach", monthLong(reach.i), money(g.price-st.now)) : t("dream_no", money(g.price-c.final));
+    let dl = "";
+    if(!bought && g.by!=null && c.rows[g.by]){
+      const nx = Math.min(12, st.last+1), proj = c.rows[g.by].bal, lab = monthLong(g.by);
+      if(st.now>=g.price || proj>=g.price) dl = t("goal_ok", lab);
+      else if(g.by < nx) dl = t("goal_past", lab);
+      else {
+        const short = g.price - proj, extra = short/(g.by-nx+1);
+        dl = (Math.min(S.save,S.mesada) + extra > S.mesada + 0.005) ? t("goal_imp", lab, money(short)) : t("goal_short", lab, money(short), money(extra));
+      }
+      dl = `<div class="when" style="margin-top:2px"><b>${dl}</b></div>`;
+    }
+    return `<div class="goal"><div><h4>${esc(g.name)}</h4><div class="when">${when}</div>${dl}</div>
+      <div class="price">${money(g.price)}<br><button class="x" data-act="delgoal" data-k="${k}">${t("remove")}</button></div>
+      <div class="bar ${pct>=100?"":"coral"}"><i style="width:${pct}%"></i></div></div>`;
+  }).join("");
+  return `
+  <div class="sectionhead"><div><h2>${t("dreams_h")}</h2><p>${t("dreams_p")}</p></div></div>
+  <div class="card">
+    ${items || `<div class="empty">${t("dream_empty")}</div>`}
+    <form class="addgoal" id="goalForm">
+      <input type="text" id="gName" placeholder="${esc(t("dream_name_ph"))}" maxlength="60" required aria-label="${esc(t("dream_aria"))}">
+      <input type="number" id="gPrice" placeholder="${esc(t("price_ph"))}" min="1" step="0.01" required aria-label="${esc(t("price_ph"))}">
+      <select id="gBy" aria-label="${esc(t("goal_by_aria"))}"><option value="">${t("goal_by_none")}</option>${S.goals.length>=0?Array.from({length:12},(_,i)=>`<option value="${i}">${monthLong(i)}</option>`).join(""):""}</select>
+      <button class="btn coral" type="submit">${t("add_dream")}</button>
+    </form>
+  </div>
+  <div class="note stack">${t("dream_tip")}</div>`;
+}
+
+function viewRetiradas(){
+  const c = calc(S), st = status(), pai = isPai();
+  const wd = (S.withdrawals||[]).slice().sort((a,b)=>a.i-b.i);
+  const total = c.tot.withdrawn;
+  const without = calc({...S, withdrawals:[]}).final;
+  const lost = Math.max(0, without - c.final - total);
+  const ci = Math.max(0, Math.min(11, currentIdx()));
+  const free = S.goals.filter(g=>!boughtGoal(g.id));
+  const list = wd.map(w=>{
+    const g = S.goals.find(x=>x.id===w.goal);
+    return `<div class="goal"><div><h4>${esc(w.note||t("wd_default"))}</h4><div class="when">${monthLong(w.i)}${g?" · "+t("wd_for_dream", esc(g.name)):""}</div></div>
+      <div class="price">−${money(w.amount)}${pai?`<br><button class="x" data-act="delwd" data-id="${w.id}">${t("undo")}</button>`:""}</div></div>`;
+  }).join("");
+  const form = pai ? `<form class="addgoal" id="wdForm">
+      <input type="number" id="wAmt" placeholder="${esc(t("wd_amt"))}" min="0.01" step="0.01" required aria-label="${esc(t("wd_aria_amt"))}">
+      <select id="wMonth" aria-label="${esc(t("wd_aria_month"))}">${c.rows.map(r=>`<option value="${r.i}" ${r.i===ci?"selected":""}>${monthLong(r.i)}</option>`).join("")}</select>
+      <input type="text" id="wNote" placeholder="${esc(t("wd_for"))}" maxlength="60" aria-label="${esc(t("wd_aria_note"))}">
+      <select id="wGoal" aria-label="${esc(t("wd_aria_goal"))}"><option value="">${t("wd_nogoal")}</option>${free.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join("")}</select>
+      <button class="btn coral" type="submit">${t("wd_submit")}</button></form>`
+    : `<p class="sub" style="margin-top:14px">${t("wd_kid")}</p>`;
+  const cost = total>0 ? t("wd_cost", money(total), money(without-c.final), money(lost)) : t("wd_cost_none");
+  return `
+  <div class="sectionhead"><div><h2>${t("wd_h")}</h2><p>${t("wd_p")}</p></div></div>
+  <div class="grid2" style="margin-top:0">
+    <div class="card balance"><h3>${t("wd_avail")}</h3><div class="big">${money(st.now)}</div><div class="meta">${t("wd_avail_p")}</div></div>
+    <div class="card"><h3>${t("wd_cost_h")}</h3><p class="sub">${cost}</p></div>
+  </div>
+  <div class="card stack"><h3>${t("wd_form_h")}</h3><p class="sub">${t("wd_form_p")}</p>${form}</div>
+  <div class="card stack"><h3>${t("wd_hist")}</h3>${list || `<div class="empty">${t("wd_none")}</div>`}</div>`;
+}
+
+function viewSimulador(){
+  if(sim==null) sim = S.save;
+  const max = Math.max(S.mesada, 1);
+  sim = Math.min(sim, max);
+  const a = calc(S, sim), b = calc(S, S.mesada);
+  const steps = []; for(let v=0; v<max; v+=10) steps.push(v); steps.push(max);
+  const results = steps.map(v=>({v, f:calc(S,v).final}));
+  const top = Math.max(...results.map(r=>r.f), 1);
+  return `
+  <div class="sectionhead"><div><h2>${t("sim_h")}</h2><p>${t("sim_p")}</p></div></div>
+  <div class="card">
+    <label class="f" for="simR">${t("sim_label")} <b style="font-size:1.2rem;color:var(--coral)" id="simV">${money(sim)}</b></label>
+    <input type="range" id="simR" min="0" max="${max}" step="1" value="${sim}">
+    <div class="simout" id="simOut">${simOut(a,b)}</div>
+  </div>
+  <div class="card stack"><h3>${t("sim_more_h")}</h3><p class="sub">${t("sim_more_p")}</p>
+    ${results.map(r=>`<div class="hbar"><span>${money0(r.v)}</span><div class="bar"><i style="width:${r.f/top*100}%"></i></div><b>${money(r.f)}</b></div>`).join("")}
+  </div>`;
+}
+function simOut(a,b){
+  const lost = b.final - a.final;
+  return `<div class="pill teal"><b>${money(a.final)}</b><span>${t("sim_bal")}</span></div>
+    <div class="pill gold"><b>${money(a.tot.bonus)}</b><span>${t("sim_bonus")}</span></div>
+    <div class="pill coral"><b>${money(a.tot.spent)}</b><span>${t("sim_spend")}</span></div>
+    <div class="pill grey"><b>${lost>0.005?money(lost):"—"}</b><span>${lost>0.005?t("sim_lost"):t("sim_max")}</span></div>`;
+}
+
+function viewAprender(){
+  const c = calc(S);
+  const q = t("q" + (1 + new Date().getDate() % 6));
+  const dec = n => String(n).replace(".", S.lang==="en" ? "." : ",");
+  return `
+  <div class="sectionhead"><div><h2>${t("learn_h")}</h2><p>${t("learn_p")}</p></div></div>
+  <div class="learn">
+    <div class="card"><h3><span class="ico" style="background:var(--teal)">1</span>${t("l1_h")}</h3>
+      <p class="sub">${t("l1_p", money(S.mesada), money(Math.min(S.save,S.mesada)))}</p></div>
+    <div class="card"><h3><span class="ico" style="background:var(--gold)">2</span>${t("l2_h")}</h3>
+      <p class="sub">${t("l2_p", dec(S.bonusPct), money(S.bonusCap), money(c.tot.bonus))}</p></div>
+    <div class="card"><h3><span class="ico" style="background:var(--coral)">3</span>${t("l3_h")}</h3>
+      <p class="sub">${t("l3_p", dec(S.tae), money(c.tot.interest))}</p></div>
+    <div class="card"><h3><span class="ico" style="background:#6B7775">4</span>${t("l4_h")}</h3>
+      <p class="sub">${t("l4_p")}</p></div>
+  </div>
+  <div class="card stack"><h3>${t("ct_h")}</h3><p class="sub">${t("ct_p")}</p>
+    <input type="number" id="ctPrice" min="1" step="1" placeholder="${esc(t("price_ph"))}" value="${ctPrice||""}" aria-label="${esc(t("price_ph"))}" style="width:160px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FFFEFB">
+    <div id="ctOut" style="margin-top:14px">${calcOut(ctPrice)}</div></div>
+  <div class="q stack"><h3>${t("chat_h")}</h3><p>${q}</p><span style="opacity:.8;font-size:.9rem">${t("chat_note")}</span></div>`;
+}
+
+function viewAjustes(){
+  const col = colors();
+  const sw = Object.entries(THEMES).map(([k,v])=>`<button type="button" class="sw ${S.theme===k?"on":""}" data-act="theme" data-v="${k}" style="--a:${v[0]};--b:${v[1]}"><span class="dots"><i></i><i></i></span>${t(v[2])}</button>`).join("")
+    + `<button type="button" class="sw ${S.theme==="custom"?"on":""}" data-act="theme" data-v="custom" style="--a:${S.cPai};--b:${S.cFilha}"><span class="dots"><i></i><i></i></span>${t("th_custom")}</button>`;
+  const look = `
+  <div class="card"><h3>${t("look_h")}</h3>
+    <div class="fields" style="margin-bottom:14px">
+      <label class="f">${t("lang_label")}<select data-lang="1">
+        <option value="pt" ${S.lang==="pt"?"selected":""}>Português (Brasil)</option>
+        <option value="en" ${S.lang==="en"?"selected":""}>English</option>
+        <option value="es" ${S.lang==="es"?"selected":""}>Español</option></select></label>
+    </div>
+    <div style="font-weight:700;font-size:.88rem">${t("theme_label")}</div>
+    <div class="swatches">${sw}</div>
+    <div class="row" style="gap:22px">
+      <label class="f">${t("c_dad")}<input type="color" data-color="cPai" value="${col.pai}"></label>
+      <label class="f">${t("c_kid")}<input type="color" data-color="cFilha" value="${col.filha}"></label>
+    </div></div>`;
+  const head = `<div class="sectionhead"><div><h2>${t("set_h")}</h2><p>${isPai()?t("set_p_dad"):t("set_p_kid")}</p></div></div>`;
+  if(!isPai()) return head + look;
+  const f = (id,label,val,extra="",hint="") => `<label class="f">${label}<input id="s_${id}" value="${esc(val)}" ${extra}>${hint?`<small>${hint}</small>`:""}</label>`;
+  return head + look + `
+  <form class="card stack" id="setForm"><h3>${t("plan_h")}</h3>
+    <div class="fields">
+      ${f("filha",t("f_kid"),S.filha,'type="text" maxlength="40"')}
+      ${f("pai",t("f_dad"),S.pai,`type="text" maxlength="20" placeholder="${esc(D.dad[LIDX[S.lang]])}"`)}
+      ${f("mesada",t("f_allow"),S.mesada,'type="number" step="0.01" min="0"')}
+      ${f("save",t("f_save"),S.save,'type="number" step="0.01" min="0"',t("f_save_h"))}
+      ${f("bonusPct",t("f_bpct"),S.bonusPct,'type="number" step="0.1" min="0"')}
+      ${f("bonusCap",t("f_bcap"),S.bonusCap,'type="number" step="0.01" min="0"')}
+      <label class="f">${t("f_base")}<select id="s_base"><option value="acc" ${S.base==="acc"?"selected":""}>${t("base_acc")}</option><option value="month" ${S.base==="month"?"selected":""}>${t("base_month")}</option></select><small>${t("f_base_h")}</small></label>
+      ${f("tae",t("f_tae"),S.tae,'type="number" step="0.01" min="0"',t("f_tae_h"))}
+      ${f("initial",t("f_init"),S.initial,'type="number" step="0.01" min="0"')}
+      ${f("start",t("f_start"),S.start,'type="month"')}
+    </div>
+    <div class="row" style="margin-top:18px"><button class="btn" type="submit">${t("save_set")}</button></div>
+  </form>
+  <div class="card stack"><h3>${t("ny_set_h")}</h3><p class="sub">${t("ny_set_p")}</p>
+    <button class="btn" data-act="newyear">${t("ny_btn")}</button></div>
+  <div class="card stack"><h3>${t("bk_h")}</h3>
+    <p class="sub">${t("bk_p")}</p>
+    <div class="row"><button class="btn ghost" data-act="export">${t("bk_exp")}</button>
+    <label class="btn">${t("bk_imp")}<input type="file" id="imp" accept="application/json" hidden></label>
+    <button class="btn ghost" data-act="wipe" style="margin-left:auto;color:var(--red)">${t("bk_wipe")}</button></div></div>`;
+}
+
+/* ---------- vários anos ---------- */
+function rangeLabel(start){
+  const [y,m] = start.split("-").map(Number), f = d => cap(d.toLocaleDateString(loc(),{month:"short",year:"numeric"}).replace(".",""));
+  return f(new Date(y,m-1,1)) + " – " + f(new Date(y,m+10,1));
+}
+function startNewYear(){
+  const c = calc(S), open = c.rows.filter(r=>!r.done).length;
+  if(!confirm(t("ny_confirm", money(c.final)) + (open ? t("ny_unconf", open) : ""))) return;
+  S.years.push({start:S.start, final:c.final, saved:c.tot.saved, bonus:c.tot.bonus, interest:c.tot.interest, withdrawn:c.tot.withdrawn,
+    dreams:S.goals.filter(g=>boughtGoal(g.id)).map(g=>g.name)});
+  S.goals = S.goals.filter(g=>!boughtGoal(g.id)).map(g=>({...g, by:null}));
+  S.initial = Math.round(c.final*100)/100;
+  const [y,m] = S.start.split("-").map(Number), d = new Date(y, m-1+12, 1);
+  S.start = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+  S.months = {}; S.withdrawals = []; S.expenses = []; sim = null; spMonth = null;
+  save(); tab = "inicio"; render(); toast(t("ny_done", rangeLabel(S.start)));
+}
+function viewHistory(){
+  if(!(S.years||[]).length) return "";
+  const rows = S.years.slice().reverse().map(y=>`<tr><td><b>${rangeLabel(y.start)}</b>${y.dreams.length?`<br><small style="color:var(--muted)">${t("hist_dreams", esc(y.dreams.join(", ")))}</small>`:""}</td>
+    <td>${money(y.saved)}</td><td>${money(y.bonus)}</td><td>${money(y.interest)}</td><td>${y.withdrawn>0?"−"+money(y.withdrawn):"—"}</td><td><b>${money(y.final)}</b></td></tr>`).join("");
+  return `<div class="card stack"><h3>${t("hist_h")}</h3><p class="sub">${t("hist_p")}</p>
+    <div class="tablewrap"><table style="min-width:640px"><thead><tr><th>${t("hist_period")}</th><th>${t("th_saved")}</th><th>${t("th_bonus")}</th><th>${t("th_int")}</th><th>${t("th_wd")}</th><th>${t("th_bal")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+/* ---------- gastos por categoria ---------- */
+let spMonth = null, ctPrice = 0;
+const CATS = ["snacks","fun","gifts","stuff","other"];
+function viewGastos(){
+  const c = calc(S), ci = Math.max(0, Math.min(11, currentIdx()));
+  const m = spMonth ?? ci, row = c.rows[m];
+  const ex = S.expenses || [], mine = ex.filter(e=>e.i===m);
+  const logged = mine.reduce((a,e)=>a+e.amount,0), left = row.spent - logged;
+  const bars = list => {
+    const sm = CATS.map(k=>({k, v:list.filter(e=>e.cat===k).reduce((a,e)=>a+e.amount,0)})), top = Math.max(...sm.map(x=>x.v), 1);
+    return sm.map(x=>`<div class="hbar" style="grid-template-columns:140px 1fr 90px"><span>${t("cat_"+x.k)}</span><div class="bar coral"><i style="width:${x.v/top*100}%"></i></div><b>${money(x.v)}</b></div>`).join("");
+  };
+  const msg = logged>0 ? (left < -0.005 ? t("sp_over", money(-left)) : t("sp_ok")) : "";
+  const list = mine.map(e=>`<div class="goal"><div><h4>${esc(e.note || t("cat_"+e.cat))}</h4><div class="when">${t("cat_"+e.cat)}</div></div>
+      <div class="price">${money(e.amount)}<br><button class="x" data-act="delex" data-id="${e.id}">${t("remove")}</button></div></div>`).join("");
+  return `
+  <div class="sectionhead"><div><h2>${t("sp_h")}</h2><p>${t("sp_p")}</p></div>
+    <label class="f" style="min-width:210px">${t("sp_month")}<select data-sp="1" aria-label="${esc(t("sp_month_aria"))}">${c.rows.map(r=>`<option value="${r.i}" ${r.i===m?"selected":""}>${monthLong(r.i)}</option>`).join("")}</select></label></div>
+  <div class="pillrow" style="margin-top:0">
+    <div class="pill coral"><b>${money(row.spent)}</b><span>${t("sp_plan")}</span></div>
+    <div class="pill gold"><b>${money(logged)}</b><span>${t("sp_logged")}</span></div>
+    <div class="pill ${left<-0.005?"grey":"teal"}"><b>${money(Math.max(0,left))}</b><span>${t("sp_left")}</span></div>
+  </div>
+  ${msg?`<div class="note stack">${msg}</div>`:""}
+  <div class="card stack"><h3>${t("sp_list", monthLong(m))}</h3>
+    ${list || `<div class="empty">${t("sp_none")}</div>`}
+    <form class="addgoal" id="exForm">
+      <input type="number" id="eAmt" placeholder="${esc(t("wd_amt"))}" min="0.01" step="0.01" required aria-label="${esc(t("wd_amt"))}">
+      <select id="eCat" aria-label="${esc(t("sp_cat_aria"))}">${CATS.map(k=>`<option value="${k}">${t("cat_"+k)}</option>`).join("")}</select>
+      <input type="text" id="eNote" placeholder="${esc(t("sp_note"))}" maxlength="60" aria-label="${esc(t("sp_note"))}">
+      <button class="btn coral" type="submit">${t("sp_add")}</button>
+    </form></div>
+  <div class="grid2">
+    <div class="card"><h3>${t("sp_by_cat", monthLong(m))}</h3>${bars(mine)}</div>
+    <div class="card"><h3>${t("sp_year")}</h3>${bars(ex)}</div>
+  </div>
+  <div class="note stack">${t("sp_tip")}</div>`;
+}
+
+/* ---------- conquistas ---------- */
+function badges(){
+  const c = calc(S), st = status(), done = c.rows.filter(r=>r.done), ex = S.expenses || [];
+  let run = 0, best = 0;
+  c.rows.forEach(r=>{ if(r.done && r.saved >= Math.min(S.save, r.received) - 0.005){ run++; best = Math.max(best, run); } else run = 0; });
+  const budget = c.rows.some(r=>{ if(!r.done) return false; const l = ex.filter(e=>e.i===r.i).reduce((a,e)=>a+e.amount,0); return l>0 && l<=r.spent+0.005; });
+  return [
+    {id:"first", ok:done.length>=1, g:"1"}, {id:"streak", ok:best>=3, g:"3×"},
+    {id:"100", ok:st.now>=100, g:"100"}, {id:"500", ok:st.now>=500, g:"500"},
+    {id:"dream", ok:S.goals.some(g=>boughtGoal(g.id)), g:"★"}, {id:"budget", ok:budget, g:"✓"},
+    {id:"tracker", ok:ex.length>=10, g:"10"}, {id:"patient", ok:done.length>=6 && (S.withdrawals||[]).length===0, g:"6"},
+    {id:"year", ok:done.length===12, g:"12"}
+  ];
+}
+function viewBadges(){
+  const bs = badges(), n = bs.filter(b=>b.ok).length;
+  return `<div class="card stack"><h3>${t("badges_h")}</h3><p class="sub">${t("badges_p", n, bs.length)}</p>
+    <div class="badges">${bs.map(b=>`<div class="badge ${b.ok?"":"off"}"><i>${b.g}</i><div><b>${t("b_"+b.id)}</b><small>${t("b_"+b.id+"_d")}</small></div></div>`).join("")}</div></div>`;
+}
+function checkBadges(){
+  const earned = badges().filter(b=>b.ok).map(b=>b.id);
+  if(!S.seen){ S.seen = earned; save(); return; }
+  const fresh = earned.filter(id=>!S.seen.includes(id));
+  if(fresh.length){ S.seen = S.seen.concat(fresh); save(); setTimeout(()=>toast(t("badge_new", t("b_"+fresh[0]))), 700); }
+}
+
+/* ---------- quanto tempo leva? ---------- */
+const monthsTxt = n => n===1 ? t("ct_m1") : t("ct_mn", n);
+function timeTo(price, bonusOn){
+  const sv = Math.min(S.save, S.mesada); if(sv<=0) return null;
+  const r = Math.pow(1 + S.tae/100, 1/12) - 1; let bal = 0, saved = 0, bonusT = 0, intT = 0;
+  for(let n=1;n<=240;n++){
+    const interest = (bal + sv) * r, base = S.base==="month" ? sv : bal + interest + sv;
+    const bonus = bonusOn ? Math.min(S.bonusCap, S.bonusPct/100 * base) : 0;
+    bal += sv + interest + bonus; saved += sv; bonusT += bonus; intT += interest;
+    if(bal >= price - 1e-9) return {n, saved, bonus:bonusT, interest:intT, bal};
+  }
+  return {n:Infinity};
+}
+function calcOut(price){
+  if(!(price>0)) return "";
+  const a = timeTo(price, true);
+  if(!a) return `<p class="sub">${t("ct_never")}</p>`;
+  if(a.n===Infinity) return `<p class="sub">${t("ct_long")}</p>`;
+  const b = timeTo(price, false);
+  let h = `<p style="font-size:1.15rem;margin:0 0 8px">${t("ct_res", monthsTxt(a.n), monthLong(a.n-1))}</p>
+    <p class="sub">${t("ct_split", money(a.bal), money(a.saved), money(a.bonus), money(a.interest))}</p>`;
+  if(b && b.n!==Infinity && b.n>a.n) h += `<p class="sub">${t("ct_nobonus", monthsTxt(b.n), monthsTxt(b.n-a.n))}</p>`;
+  return h;
+}
+
+/* ---------- render ---------- */
+function render(){
+  applyTheme();
+  document.documentElement.lang = loc();
+  document.getElementById("brandName").textContent = t("brand") + " " + S.filha.split(" ").map((w,i)=>i? w[0]+".":w).join(" ");
+  document.getElementById("brandSub").textContent = t("brand_sub");
+  document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
+  document.getElementById("who").setAttribute("aria-label", t("who_aria"));
+  document.getElementById("nav").innerHTML = TABS.map(([k,l])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${t(l)}</button>`).join("");
+  const bp = document.getElementById("btnPai"), bf = document.getElementById("btnFilha");
+  bp.textContent = t("dad"); bf.textContent = t("daughter");
+  bp.classList.toggle("on", isPai()); bf.classList.toggle("on", !isPai());
+  document.getElementById("view").innerHTML = {inicio:viewInicio,meses:viewMeses,sonhos:viewSonhos,retiradas:viewRetiradas,gastos:viewGastos,simulador:viewSimulador,aprender:viewAprender,ajustes:viewAjustes}[tab]();
+  document.title = t("title");
+  bind();
+  checkBadges();
+}
+
+function bind(){
+  const r = document.getElementById("simR");
+  if(r) r.addEventListener("input", e=>{
+    sim = +e.target.value;
+    document.getElementById("simV").textContent = money(sim);
+    document.getElementById("simOut").innerHTML = simOut(calc(S,sim), calc(S,S.mesada));
+  });
+  const gf = document.getElementById("goalForm");
+  if(gf) gf.addEventListener("submit", e=>{
+    e.preventDefault();
+    const name = document.getElementById("gName").value.trim(), price = parseFloat(document.getElementById("gPrice").value);
+    if(!name || !(price>0)) return;
+    const by = document.getElementById("gBy").value;
+    S.goals.push({id:newId(), name, price, by: by===""?null:+by}); save(); render(); toast(t("dream_added"));
+  });
+  const wf = document.getElementById("wdForm");
+  if(wf) wf.addEventListener("submit", e=>{
+    e.preventDefault();
+    const amt = parseFloat(document.getElementById("wAmt").value), i = +document.getElementById("wMonth").value;
+    if(!(amt>0)) return;
+    const avail = calc(S).rows[i].open;
+    if(amt > avail + 0.005){ toast(t("wd_insuff", monthLong(i), money(avail))); return; }
+    const gv = document.getElementById("wGoal").value;
+    S.withdrawals.push({id:newId(), i, amount:amt, note:document.getElementById("wNote").value.trim(), goal:gv?+gv:null});
+    save(); render(); toast(t("wd_done"));
+  });
+  const sf = document.getElementById("setForm");
+  if(sf) sf.addEventListener("submit", e=>{
+    e.preventDefault();
+    const g = id => document.getElementById("s_"+id).value;
+    const num = id => Math.max(0, parseFloat(g(id).replace(",",".")) || 0);
+    S.filha = g("filha").trim() || DEFAULTS.filha; S.pai = g("pai").trim();
+    S.mesada = num("mesada"); S.save = num("save"); S.bonusPct = num("bonusPct"); S.bonusCap = num("bonusCap");
+    S.base = g("base"); S.tae = num("tae"); S.initial = num("initial"); S.start = g("start") || todayYM();
+    sim = null; save(); render(); toast(t("set_saved"));
+  });
+  const ef = document.getElementById("exForm");
+  if(ef) ef.addEventListener("submit", e=>{
+    e.preventDefault();
+    const amt = parseFloat(document.getElementById("eAmt").value);
+    if(!(amt>0)) return;
+    S.expenses.push({id:newId(), i:spMonth ?? Math.max(0,Math.min(11,currentIdx())), cat:document.getElementById("eCat").value, amount:amt, note:document.getElementById("eNote").value.trim()});
+    save(); render(); toast(t("sp_added"));
+  });
+  const cp = document.getElementById("ctPrice");
+  if(cp) cp.addEventListener("input", e=>{ ctPrice = parseFloat(e.target.value) || 0; document.getElementById("ctOut").innerHTML = calcOut(ctPrice); });
+  const imp = document.getElementById("imp");
+  if(imp) imp.addEventListener("change", e=>{
+    const file = e.target.files[0]; if(!file) return;
+    file.text().then(x=>{ try{ S = Object.assign(structuredClone(DEFAULTS), JSON.parse(x)); save(); render(); toast(t("imp_ok")); }catch(err){ toast(t("imp_bad")); } });
+  });
+}
+
+document.addEventListener("click", e=>{
+  const el = e.target.closest("[data-tab],[data-act]"); if(!el) return;
+  if(el.dataset.tab){ tab = el.dataset.tab; render(); window.scrollTo({top:0}); return; }
+  const a = el.dataset.act, i = +el.dataset.i;
+  if(a==="confirm"){ S.months[i] = Object.assign({}, S.months[i], {done:true}); save(); render(); toast(t("toast_confirmed", monthLong(i))); }
+  else if(a==="unconfirm"){ S.months[i] = Object.assign({}, S.months[i], {done:false}); save(); render(); toast(t("toast_unconfirmed", monthLong(i))); }
+  else if(a==="newyear"){ startNewYear(); }
+  else if(a==="delex"){ const id=+el.dataset.id; S.expenses = S.expenses.filter(x=>x.id!==id); save(); render(); }
+  else if(a==="delgoal"){ S.goals.splice(+el.dataset.k,1); save(); render(); }
+  else if(a==="delwd"){ const id=+el.dataset.id; S.withdrawals = S.withdrawals.filter(w=>w.id!==id); save(); render(); }
+  else if(a==="theme"){
+    S.theme = el.dataset.v;
+    if(S.theme!=="custom"){ const th = THEMES[S.theme]; S.cPai = th[0]; S.cFilha = th[1]; }
+    save(); render();
+  }
+  else if(a==="print"){ window.print(); }
+  else if(a==="resetmonths"){ if(confirm(t("confirm_reset"))){ Object.keys(S.months).forEach(k=>{ S.months[k]={done:S.months[k].done}; }); save(); render(); } }
+  else if(a==="export"){
+    const b = new Blob([JSON.stringify(S,null,2)],{type:"application/json"}), l = document.createElement("a");
+    l.href = URL.createObjectURL(b); l.download = "mesada-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
+  }
+  else if(a==="wipe"){ if(confirm(t("wipe_confirm"))){ const lang=S.lang; S = structuredClone(DEFAULTS); S.lang=lang; sim=null; save(); render(); } }
+});
+document.addEventListener("change", e=>{
+  const d = e.target.dataset || {};
+  if("sp" in d){ spMonth = +e.target.value; render(); return; }
+  if("lang" in d){ S.lang = e.target.value; save(); render(); return; }
+  if(d.color){ S[d.color] = e.target.value; S.theme = "custom"; save(); render(); return; }
+  if(d.f){
+    const i = +d.i, v = Math.max(0, parseFloat(e.target.value) || 0);
+    S.months[i] = Object.assign({}, S.months[i], {[d.f]:v}); save(); render();
+  }
+});
+document.getElementById("btnPai").onclick = ()=>{ S.role="pai"; save(); render(); };
+document.getElementById("btnFilha").onclick = ()=>{ S.role="filha"; save(); render(); };
+render();
+</script>
+</body>
+</html>
