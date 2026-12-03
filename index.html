@@ -371,6 +371,15 @@ const D = {
  cat_none:["Você ainda não criou categorias próprias.","You haven't created any categories yet.","Aún no has creado categorías propias."],
  bt_dad:["Texto do botão do pai","Dad button text","Texto del botón del padre"], bt_kid:["Texto do botão da filha","Daughter button text","Texto del botón de la hija"],
  bt_hint:["Deixe em branco para usar o padrão. Ex.: Papai, Rodrigo, Maria.","Leave blank to use the default. E.g. Daddy, Rodrigo, Maria.","Déjalo en blanco para usar el predeterminado. P. ej.: Papi, Rodrigo, María."],
+ b_first_e:["Primeiro mês confirmado!","First month confirmed!","¡Primer mes confirmado!"],
+ b_streak_e:["Meta de poupança cumprida 3 meses seguidos!","Savings goal hit 3 months in a row!","¡Meta de ahorro cumplida 3 meses seguidos!"],
+ b_100_e:["Mais de 100 € no cofre!","Over €100 in the piggy bank!","¡Más de 100 € en la hucha!"],
+ b_500_e:["Mais de 500 € no cofre!","Over €500 in the piggy bank!","¡Más de 500 € en la hucha!"],
+ b_dream_e:["Um sonho comprado com o dinheiro do cofre!","A dream bought with piggy bank money!","¡Un sueño comprado con el dinero de la hucha!"],
+ b_budget_e:["Um mês de gastos dentro do previsto!","A month of spending within plan!","¡Un mes de gastos dentro de lo previsto!"],
+ b_tracker_e:["10 gastos anotados!","10 expenses logged!","¡10 gastos anotados!"],
+ b_patient_e:["6 meses confirmados sem retiradas!","6 months confirmed without withdrawals!","¡6 meses confirmados sin retiros!"],
+ b_year_e:["Os 12 meses confirmados!","All 12 months confirmed!","¡Los 12 meses confirmados!"],
  cv_enter:["Entrar","Enter","Entrar"],
  cv_set:["Mostrar a capa animada ao abrir o app","Show the animated cover when opening the app","Mostrar la portada animada al abrir la app"],
  cv_replay:["Rever a capa","Replay the cover","Ver la portada otra vez"],
@@ -948,7 +957,7 @@ function badges(){
 function viewBadges(){
   const bs = badges(), n = bs.filter(b=>b.ok).length;
   return `<div class="card stack"><h3>${t("badges_h")}</h3><p class="sub">${t("badges_p", n, bs.length)}</p>
-    <div class="badges">${bs.map(b=>`<div class="badge ${b.ok?"":"off"}"><span class="mc">${mascot(b.g)}</span><div><b>${t("b_"+b.id)}</b><small>${t("b_"+b.id+"_d")}</small></div></div>`).join("")}</div></div>`;
+    <div class="badges">${bs.map(b=>`<div class="badge ${b.ok?"":"off"}"><span class="mc">${mascot(b.g)}</span><div><b>${t("b_"+b.id)}</b><small>${t("b_"+b.id+(b.ok?"_e":"_d"))}</small></div></div>`).join("")}</div></div>`;
 }
 function checkBadges(){
   const earned = badges().filter(b=>b.ok).map(b=>b.id);
