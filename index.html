@@ -32,10 +32,10 @@ header.top{background:var(--paper);border-bottom:1px solid var(--line);position:
 .badge .mc{width:50px;height:50px;flex:none}
 .badge.off .mc{filter:grayscale(1)}
 .brand small{display:block;font-weight:600;color:var(--muted);font-size:.74rem;margin-top:1px}
-nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;max-width:100%}
-nav button{border:0;background:none;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
-nav button:hover{background:var(--cream)}
-nav button[aria-current="page"]{background:var(--teal);color:#fff}
+#nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;max-width:100%}
+#nav button{border:0;background:none;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+#nav button:hover{background:var(--cream)}
+#nav button[aria-current="page"]{background:var(--teal);color:#fff}
 .who{display:flex;background:var(--cream);border:1px solid var(--line);border-radius:999px;padding:3px}
 .who button{border:0;background:none;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.85rem;color:var(--muted);cursor:pointer}
 .who button.on.pai{background:var(--teal);color:#fff}
@@ -188,9 +188,9 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 @media (max-width:760px){
   .hero,.grid2{grid-template-columns:1fr}
   .balance .big{font-size:2.5rem}
-  nav{order:3;margin-left:0;width:100%}
+  #nav{order:3;margin-left:0;width:100%}
 }
-@media print{header.top,.noprint,nav{display:none!important}body{background:#fff}.card{box-shadow:none}}
+@media print{header.top,.noprint,nav,.sheet{display:none!important}body{background:#fff}.card{box-shadow:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
