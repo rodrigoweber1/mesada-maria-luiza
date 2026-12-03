@@ -342,7 +342,9 @@ const D = {
  cat_hint:["Crie tipos de gasto do seu jeito: livros, passeios, cabelo…","Create your own types of spending: books, outings, haircut…","Crea tus propios tipos de gasto: libros, paseos, peluquería…"],
  cat_ph:["Nova categoria (ex.: Livros)","New category (e.g. Books)","Nueva categoría (p. ej.: Libros)"], cat_create:["Criar categoria","Create category","Crear categoría"],
  cat_created:["Categoria criada","Category created","Categoría creada"], cat_dup:["Essa categoria já existe","That category already exists","Esa categoría ya existe"],
- cat_none:["Você ainda não criou categorias próprias.","You haven't created any categories yet.","Aún no has creado categorías propias."]
+ cat_none:["Você ainda não criou categorias próprias.","You haven't created any categories yet.","Aún no has creado categorías propias."],
+ bt_dad:["Texto do botão do pai","Dad button text","Texto del botón del padre"], bt_kid:["Texto do botão da filha","Daughter button text","Texto del botón de la hija"],
+ bt_hint:["Deixe em branco para usar o padrão. Ex.: Papai, Rodrigo, Maria.","Leave blank to use the default. E.g. Daddy, Rodrigo, Maria.","Déjalo en blanco para usar el predeterminado. P. ej.: Papi, Rodrigo, María."]
 };
 const LANGS = {pt:"pt-BR", en:"en-IE", es:"es-ES"}, LIDX = {pt:0, en:1, es:2};
 const THEMES = {
@@ -356,7 +358,7 @@ const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
   mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
-  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], role:"pai",
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], btnPai:"", btnFilha:"", role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
 let S = load();
@@ -712,6 +714,10 @@ function viewAjustes(){
         <option value="es" ${S.lang==="es"?"selected":""}>Español</option></select></label>
     </div>
     <div style="font-weight:700;font-size:.88rem">${t("theme_label")}</div>
+    <div class="fields" style="margin-bottom:14px">
+      <label class="f">${t("bt_dad")}<input type="text" data-btn="btnPai" value="${esc(S.btnPai||"")}" placeholder="${esc(D.dad[LIDX[S.lang]])}" maxlength="14"></label>
+      <label class="f">${t("bt_kid")}<input type="text" data-btn="btnFilha" value="${esc(S.btnFilha||"")}" placeholder="${esc(D.daughter[LIDX[S.lang]])}" maxlength="14"><small>${t("bt_hint")}</small></label>
+    </div>
     <div class="swatches">${sw}</div>
     <div class="row" style="gap:22px">
       <label class="f">${t("c_dad")}<input type="color" data-color="cPai" value="${col.pai}"></label>
@@ -936,7 +942,7 @@ function render(){
   if(!isPai() && tab==="proj") tab = "inicio";
   document.getElementById("nav").innerHTML = TABS.filter(([k])=>k!=="proj"||isPai()).map(([k,l])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${t(l)}</button>`).join("");
   const bp = document.getElementById("btnPai"), bf = document.getElementById("btnFilha");
-  bp.textContent = t("dad"); bf.textContent = t("daughter");
+  bp.textContent = S.btnPai || t("dad"); bf.textContent = S.btnFilha || t("daughter");
   bp.classList.toggle("on", isPai()); bf.classList.toggle("on", !isPai());
   document.getElementById("view").innerHTML = {inicio:viewInicio,meses:viewMeses,sonhos:viewSonhos,retiradas:viewRetiradas,gastos:viewGastos,proj:viewProj,simulador:viewSimulador,aprender:viewAprender,ajustes:viewAjustes}[tab]();
   document.title = t("title");
@@ -1039,6 +1045,7 @@ document.addEventListener("click", e=>{
 });
 document.addEventListener("change", e=>{
   const d = e.target.dataset || {};
+  if(d.btn){ S[d.btn] = e.target.value.trim().slice(0,14); save(); render(); return; }
   if("sp" in d){ spMonth = +e.target.value; render(); return; }
   if("lang" in d){ S.lang = e.target.value; save(); render(); return; }
   if(d.color){ S[d.color] = e.target.value; S.theme = "custom"; save(); render(); return; }
