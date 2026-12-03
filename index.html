@@ -143,16 +143,17 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 .cover h1 span{display:inline-block;opacity:0;transform:translateY(26px);animation:rise .55s cubic-bezier(.2,.9,.3,1.2) forwards}
 .cover .tag{margin:0;opacity:0;font-weight:700;position:relative;animation:fadein .8s 2s forwards}
 .cover .btn-enter{margin-top:22px;border:0;border-radius:99px;padding:13px 34px;font-weight:800;font-size:1.05rem;background:var(--gold);color:#3A2A00;cursor:pointer;opacity:0;position:relative;animation:fadein .6s 2.5s forwards,pulse 1.8s 3.1s ease-in-out infinite}
-.cover .cn{position:absolute;top:0;border-radius:50%;background:var(--gold);border:2px solid #B98618;opacity:.85;animation:fall linear infinite,spin ease-in-out infinite}
+.cover .cn{position:absolute;top:0;animation:fall linear infinite}
+.cover .cn b{display:block;width:100%;height:100%;border-radius:50%;background:var(--gold);border:2px solid #B98618;opacity:.88;animation:spin ease-in-out infinite}
 @keyframes fly{from{transform:translate(-70vw,-35vh) rotate(-30deg) scale(.3);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
 @keyframes bob{50%{transform:translateY(-12px) rotate(2.5deg)}}
 @keyframes flap{from{transform:skewX(-7deg) scaleY(1)}to{transform:skewX(7deg) scaleY(1.07)}}
 @keyframes rise{to{opacity:1;transform:none}}
 @keyframes fadein{to{opacity:1}}
 @keyframes pulse{50%{transform:scale(1.06)}}
-@keyframes fall{from{translate:0 -12vh}to{translate:0 112vh}}
+@keyframes fall{from{transform:translateY(-14vh)}to{transform:translateY(114vh)}}
 @keyframes spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.15)}}
-@media (prefers-reduced-motion:reduce){.cover *{animation:none!important;opacity:1!important;transform:none!important}.cover .cn{display:none}}
+@media (prefers-reduced-motion:reduce){.cover:not(.force) *{animation:none!important;opacity:1!important;transform:none!important}.cover:not(.force) .cn{display:none}}
 @media (max-width:760px){
   .hero,.grid2{grid-template-columns:1fr}
   .balance .big{font-size:2.5rem}
@@ -372,7 +373,8 @@ const D = {
  bt_hint:["Deixe em branco para usar o padrão. Ex.: Papai, Rodrigo, Maria.","Leave blank to use the default. E.g. Daddy, Rodrigo, Maria.","Déjalo en blanco para usar el predeterminado. P. ej.: Papi, Rodrigo, María."],
  cv_enter:["Entrar","Enter","Entrar"],
  cv_set:["Mostrar a capa animada ao abrir o app","Show the animated cover when opening the app","Mostrar la portada animada al abrir la app"],
- cv_replay:["Rever a capa","Replay the cover","Ver la portada otra vez"]
+ cv_replay:["Rever a capa","Replay the cover","Ver la portada otra vez"],
+ cv_reduce:["Respeitar a opção «reduzir movimento» do sistema (capa sem animação)","Respect the system “reduce motion” setting (cover without animation)","Respetar la opción «reducir movimiento» del sistema (portada sin animación)"]
 };
 const LANGS = {pt:"pt-BR", en:"en-IE", es:"es-ES"}, LIDX = {pt:0, en:1, es:2};
 const THEMES = {
@@ -386,7 +388,7 @@ const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
   mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
-  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], cover:true, btnPai:"", btnFilha:"", role:"pai",
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
 let S = load();
@@ -765,6 +767,7 @@ function viewAjustes(){
       <label class="f">${t("bt_kid")}<input type="text" data-btn="btnFilha" value="${esc(S.btnFilha||"")}" placeholder="${esc(D.daughter[LIDX[S.lang]])}" maxlength="14"><small>${t("bt_hint")}</small></label>
     </div>
     <label class="f" style="display:flex;gap:10px;align-items:center;margin:0 0 14px"><input type="checkbox" data-cover="1" ${S.cover!==false?"checked":""} style="width:auto;display:inline-block;margin:0"> ${t("cv_set")}</label>
+    <label class="f" style="display:flex;gap:10px;align-items:center;margin:0 0 14px"><input type="checkbox" data-coverreduce="1" ${S.coverReduce?"checked":""} style="width:auto;display:inline-block;margin:0"> ${t("cv_reduce")}</label>
     <div class="row" style="margin-bottom:14px"><button class="btn ghost small" type="button" data-act="cover">${t("cv_replay")}</button></div>
     <div class="swatches">${sw}</div>
     <div class="row" style="gap:22px">
@@ -987,9 +990,10 @@ function showCover(){
   let coins = "";
   for(let i=0;i<16;i++){
     const sz = 14 + (i*7)%14;
-    coins += `<i class="cn" style="left:${(i*37)%100}%;width:${sz}px;height:${sz}px;animation-duration:${4+(i*13)%5}s,${(1.2+(i%3)*0.4).toFixed(1)}s;animation-delay:${((i*0.45)%4).toFixed(2)}s,0s"></i>`;
+    coins += `<i class="cn" style="left:${(i*37)%100}%;width:${sz}px;height:${sz}px;animation-duration:${4+(i*13)%5}s;animation-delay:${((i*0.45)%4).toFixed(2)}s"><b style="animation-duration:${(1.2+(i%3)*0.4).toFixed(1)}s"></b></i>`;
   }
   el.innerHTML = `${coins}<div class="hero-m">${mascot()}</div><h1 aria-label="SuperPenny">${letters}</h1><p class="tag">${esc(sub)}</p><button class="btn-enter" type="button">${t("cv_enter")}</button>`;
+  el.classList.toggle("force", !S.coverReduce);
   el.classList.remove("out"); el.hidden = false;
   el.querySelector(".btn-enter").focus();
 }
@@ -1119,6 +1123,7 @@ document.addEventListener("click", e=>{
 });
 document.addEventListener("change", e=>{
   const d = e.target.dataset || {};
+  if("coverreduce" in d){ S.coverReduce = e.target.checked; save(); return; }
   if("cover" in d){ S.cover = e.target.checked; save(); return; }
   if(d.btn){ S[d.btn] = e.target.value.trim().slice(0,14); save(); render(); return; }
   if("sp" in d){ spMonth = +e.target.value; render(); return; }
