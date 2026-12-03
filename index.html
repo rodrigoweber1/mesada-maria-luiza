@@ -162,6 +162,13 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 @keyframes spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.15)}}
 @media (prefers-reduced-motion:reduce){.cover:not(.force) *{animation:none!important;opacity:1!important;transform:none!important}.cover:not(.force) .cn{display:none}}
 .only-mob{display:none}
+@media (pointer:coarse),(max-width:760px){
+  button.btn,label.btn,.who button,button.x,.sw{min-height:44px}
+  button.btn,label.btn{display:inline-flex;align-items:center;justify-content:center}
+  .who button{padding:6px 16px}
+  button.x{padding:8px 10px}
+  input[type=checkbox]{width:24px!important;height:24px!important;flex:none}
+}
 .mcard{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;background:#fff}
 .mcard.now{background:#FFF9EA;border-color:#F1DDAA}
 .mcard.done{box-shadow:inset 4px 0 var(--green)}
@@ -199,7 +206,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 @media (max-width:760px){
   header.top nav#nav{display:none}
   .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid rgba(60,60,67,.3);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-  .tabbar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:600;color:#8A8F98;padding:4px 0;cursor:pointer;transition:transform .12s}
+  .tabbar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:600;color:#5F646C;padding:4px 0;cursor:pointer;transition:transform .12s}
   .tabbar button:active{transform:scale(.9)}
   .tabbar button.on{color:var(--teal)}
   .tabbar svg{width:26px;height:26px}
@@ -932,6 +939,11 @@ function invOut(){
   const allow = sum("allow"), bonus = sum("bonus"), cost = allow + bonus, spent = sum("spent"), saved = sum("saved"), interest = sum("interest");
   const toVault = saved + bonus, pctSpent = cost>0 ? spent/cost*100 : 0;
   const rows = ys.map((y,i)=>`<tr><td><b>${t("pj_year_n", i+1)}</b></td><td>${money(y.allow)}</td><td>${money(y.bonus)}</td><td><b>${money(y.allow+y.bonus)}</b></td><td>${money(y.saved)}</td><td>${money(y.interest)}</td><td><b>${money(y.bal)}</b></td></tr>`).join("");
+  const cardsY = ys.map((y,i)=>`<div class="mcard"><div class="mc-head"><b>${t("pj_year_n", i+1)}</b></div>
+      <div class="mc-bal"><small>${t("pj_th_cost")}</small><strong>${money(y.allow+y.bonus)}</strong></div>
+      <div class="mc-grid"><div><small>${t("pj_allow")}</small><b>${money(y.allow)}</b></div><div><small>${t("pj_bonus_paid")}</small><b class="bonus">${money(y.bonus)}</b></div><div><small>${t("th_saved")}</small><b>${money(y.saved)}</b></div>
+      <div><small>${t("th_int")}</small><b>${money(y.interest)}</b></div><div><small>${t("th_bal")}</small><b>${money(y.bal)}</b></div></div></div>`).join("")
+    + `<div class="mcard total"><div class="mc-head"><b>${t("total")}</b></div><div class="mc-bal"><small>${t("pj_th_cost")}</small><strong>${money(cost)}</strong></div></div>`;
   return `
   <div class="hero" style="margin-top:18px">
     <div class="card balance"><h3>${t("pj_total_h", yearsTxt(inv.years).toLowerCase())}</h3>
@@ -943,7 +955,7 @@ function invOut(){
       <div class="bar" style="height:16px;background:var(--teal)" aria-hidden="true"><i style="width:${pctSpent.toFixed(1)}%;background:var(--coral);border-radius:0"></i></div>
       <div class="legend"><span style="--c:var(--coral)">${t("pj_spent")}: ${money(spent)}</span><span style="--c:var(--teal)">${t("pj_vault")}: ${money(toVault)}</span></div></div>
   </div>
-  <div class="card stack"><div class="tablewrap"><table style="min-width:720px">
+  <div class="card stack"><div class="only-mob">${cardsY}</div><div class="tablewrap only-desk"><table style="min-width:720px">
     <thead><tr><th>${t("pj_th_year")}</th><th>${t("pj_allow")}</th><th>${t("pj_bonus_paid")}</th><th>${t("pj_th_cost")}</th><th>${t("th_saved")}</th><th>${t("th_int")}</th><th>${t("th_bal")}</th></tr></thead>
     <tbody>${rows}</tbody>
     <tfoot><tr><td>${t("total")}</td><td>${money(allow)}</td><td>${money(bonus)}</td><td>${money(cost)}</td><td>${money(saved)}</td><td>${money(interest)}</td><td>${money(ys[ys.length-1].bal)}</td></tr></tfoot>
@@ -962,7 +974,7 @@ function viewProj(){
     </div>
     <div class="row" style="margin-top:14px"><button class="btn ghost small" data-act="invreset">${t("pj_use_plan")}</button></div>
   </div>
-  <div id="invOut">${invOut()}</div>`;
+  <div id="invOut" aria-live="polite">${invOut()}</div>`;
 }
 
 /* ---------- vários anos ---------- */
@@ -986,8 +998,13 @@ function viewHistory(){
   if(!(S.years||[]).length) return "";
   const rows = S.years.slice().reverse().map(y=>`<tr><td><b>${rangeLabel(y.start)}</b>${y.dreams.length?`<br><small style="color:var(--muted)">${t("hist_dreams", esc(y.dreams.join(", ")))}</small>`:""}</td>
     <td>${money(y.saved)}</td><td>${money(y.bonus)}</td><td>${money(y.interest)}</td><td>${y.withdrawn>0?"−"+money(y.withdrawn):"—"}</td><td><b>${money(y.final)}</b></td></tr>`).join("");
+  const cardsH = S.years.slice().reverse().map(y=>`<div class="mcard"><div class="mc-head"><b>${rangeLabel(y.start)}</b></div>
+    <div class="mc-bal"><small>${t("th_bal")}</small><strong>${money(y.final)}</strong></div>
+    <div class="mc-grid"><div><small>${t("th_saved")}</small><b>${money(y.saved)}</b></div><div><small>${t("th_bonus")}</small><b class="bonus">${money(y.bonus)}</b></div><div><small>${t("th_int")}</small><b>${money(y.interest)}</b></div><div><small>${t("th_wd")}</small><b>${y.withdrawn>0?"−"+money(y.withdrawn):"—"}</b></div></div>
+    ${y.dreams.length?`<small style="color:var(--muted)">${t("hist_dreams", esc(y.dreams.join(", ")))}</small>`:""}</div>`).join("");
   return `<div class="card stack"><h3>${t("hist_h")}</h3><p class="sub">${t("hist_p")}</p>
-    <div class="tablewrap"><table style="min-width:640px"><thead><tr><th>${t("hist_period")}</th><th>${t("th_saved")}</th><th>${t("th_bonus")}</th><th>${t("th_int")}</th><th>${t("th_wd")}</th><th>${t("th_bal")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    <div class="only-mob">${cardsH}</div>
+    <div class="tablewrap only-desk"><table style="min-width:640px"><thead><tr><th>${t("hist_period")}</th><th>${t("th_saved")}</th><th>${t("th_bonus")}</th><th>${t("th_int")}</th><th>${t("th_wd")}</th><th>${t("th_bal")}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
 /* ---------- gastos por categoria ---------- */
@@ -1091,7 +1108,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.3";
+const APP_VERSION = "2026-12-04.4";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
