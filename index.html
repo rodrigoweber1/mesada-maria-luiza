@@ -320,7 +320,24 @@ const D = {
  ny_set_h:["Novo ano","New year","Nuevo año"],
  ny_set_p:["Guarda o ano atual no histórico e leva o saldo final para o próximo. Normalmente se faz quando os 12 meses terminam.","Saves the current year in the history and carries the final balance to the next. Usually done when the 12 months end.","Guarda el año actual en el historial y lleva el saldo final al siguiente. Normalmente se hace cuando terminan los 12 meses."],
  hist_h:["Anos anteriores","Previous years","Años anteriores"], hist_p:["O cofre continua de onde parou.","The piggy bank carries on from where it stopped.","La hucha continúa donde se quedó."],
- hist_period:["Período","Period","Período"], hist_dreams:["Sonhos realizados: {0}","Dreams achieved: {0}","Sueños cumplidos: {0}"]
+ hist_period:["Período","Period","Período"], hist_dreams:["Sonhos realizados: {0}","Dreams achieved: {0}","Sueños cumplidos: {0}"],
+ t_proj:["Projeção","Projection","Proyección"],
+ pj_h:["Quanto vou gastar de mesada?","How much will I spend on allowance?","¿Cuánto voy a gastar en la paga?"],
+ pj_p:["Simule o custo da mesada e do bônus em 1 a 5 anos. É só uma simulação: não altera o plano.","Simulate the cost of allowance and bonus over 1 to 5 years. It's only a simulation: it doesn't change the plan.","Simula el costo de la paga y del bono de 1 a 5 años. Es solo una simulación: no cambia el plan."],
+ pj_years:["Período","Period","Período"], pj_y1:["1 ano","1 year","1 año"], pj_yn:["{0} anos","{0} years","{0} años"],
+ pj_raise:["Reajuste anual (%)","Yearly increase (%)","Aumento anual (%)"],
+ pj_raise_h:["Aplicado à mesada, à poupança e ao teto do bônus a cada ano.","Applied to the allowance, the savings and the bonus cap each year.","Se aplica a la paga, al ahorro y al tope del bono cada año."],
+ pj_use_plan:["Usar valores do plano","Use plan values","Usar valores del plan"],
+ pj_total_h:["Você vai gastar em {0}","You will spend over {0}","Vas a gastar en {0}"],
+ pj_total_sub:["{0} de mesada + {1} de bônus","{0} allowance + {1} bonus","{0} de paga + {1} de bono"],
+ pj_avg:["Média por mês","Average per month","Promedio por mes"], pj_allow:["Mesada","Allowance","Paga"], pj_bonus_paid:["Bônus pago","Bonus paid","Bono pagado"],
+ pj_where_h:["Para onde vai o seu dinheiro","Where your money goes","Adónde va tu dinero"],
+ pj_spent:["Gasto por {k}","Spent by {k}","Gastado por {k}"],
+ pj_vault:["Vai para o cofre (poupança + bônus)","Goes into the piggy bank (savings + bonus)","Va a la hucha (ahorro + bono)"],
+ pj_end:["Saldo final do cofre","Final piggy bank balance","Saldo final de la hucha"],
+ pj_end_p:["Poupança + bônus + {0} de juros do banco, que não saem do seu bolso.","Savings + bonus + {0} of bank interest, which doesn't come from your pocket.","Ahorro + bono + {0} de intereses del banco, que no salen de tu bolsillo."],
+ pj_th_year:["Ano","Year","Año"], pj_th_cost:["Custo para você","Cost to you","Costo para ti"], pj_year_n:["Ano {0}","Year {0}","Año {0}"],
+ pj_note:["Considera que não haverá retiradas e que os valores se mantêm, exceto pelo reajuste anual. O saldo inicial do cofre é o do plano.","Assumes no withdrawals and that amounts stay the same apart from the yearly increase. The starting balance is the plan's.","Supone que no habrá retiros y que los importes se mantienen salvo el aumento anual. El saldo inicial es el del plan."]
 };
 const LANGS = {pt:"pt-BR", en:"en-IE", es:"es-ES"}, LIDX = {pt:0, en:1, es:2};
 const THEMES = {
@@ -334,7 +351,7 @@ const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
   mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
-  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], role:"pai",
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
 let S = load();
@@ -488,7 +505,7 @@ function chart(c){
 }
 
 /* ---------- vistas ---------- */
-const TABS = [["inicio","t_inicio"],["meses","t_meses"],["sonhos","t_sonhos"],["retiradas","t_retiradas"],["gastos","t_gastos"],["simulador","t_sim"],["aprender","t_aprender"],["ajustes","t_ajustes"]];
+const TABS = [["inicio","t_inicio"],["meses","t_meses"],["sonhos","t_sonhos"],["retiradas","t_retiradas"],["gastos","t_gastos"],["proj","t_proj"],["simulador","t_sim"],["aprender","t_aprender"],["ajustes","t_ajustes"]];
 
 function viewInicio(){
   const st = status(), c = st.c, p = c.final>0 ? st.now/c.final : 0;
@@ -723,6 +740,61 @@ function viewAjustes(){
     <button class="btn ghost" data-act="wipe" style="margin-left:auto;color:var(--red)">${t("bk_wipe")}</button></div></div>`;
 }
 
+/* ---------- projeção do pai (1 a 5 anos) ---------- */
+let inv = null;
+function invInit(){ inv = {years:1, mesada:S.mesada, save:S.save, bonusPct:S.bonusPct, bonusCap:S.bonusCap, raise:S.raise||0}; }
+function projectYears(p){
+  const r = Math.pow(1 + S.tae/100, 1/12) - 1; let bal = S.initial; const out = [];
+  for(let y=0;y<p.years;y++){
+    const f = Math.pow(1 + p.raise/100, y), m = p.mesada*f, sv = Math.min(p.save*f, m), cap = p.bonusCap*f;
+    const Y = {allow:0, bonus:0, saved:0, spent:0, interest:0};
+    for(let k=0;k<12;k++){
+      const interest = (bal + sv) * r, base = S.base==="month" ? sv : bal + interest + sv, bonus = Math.min(cap, p.bonusPct/100 * base);
+      bal += sv + interest + bonus; Y.allow += m; Y.bonus += bonus; Y.saved += sv; Y.spent += m - sv; Y.interest += interest;
+    }
+    Y.bal = bal; out.push(Y);
+  }
+  return out;
+}
+const yearsTxt = n => n===1 ? t("pj_y1") : t("pj_yn", n);
+function invOut(){
+  const ys = projectYears(inv), sum = k => ys.reduce((a,y)=>a+y[k],0);
+  const allow = sum("allow"), bonus = sum("bonus"), cost = allow + bonus, spent = sum("spent"), saved = sum("saved"), interest = sum("interest");
+  const toVault = saved + bonus, pctSpent = cost>0 ? spent/cost*100 : 0;
+  const rows = ys.map((y,i)=>`<tr><td><b>${t("pj_year_n", i+1)}</b></td><td>${money(y.allow)}</td><td>${money(y.bonus)}</td><td><b>${money(y.allow+y.bonus)}</b></td><td>${money(y.saved)}</td><td>${money(y.interest)}</td><td><b>${money(y.bal)}</b></td></tr>`).join("");
+  return `
+  <div class="hero" style="margin-top:18px">
+    <div class="card balance"><h3>${t("pj_total_h", yearsTxt(inv.years).toLowerCase())}</h3>
+      <div class="big">${money(cost)}</div><div class="meta">${t("pj_total_sub", money(allow), money(bonus))}</div>
+      <div class="pillrow"><div class="pill coral"><b>${money(allow)}</b><span>${t("pj_allow")}</span></div><div class="pill gold"><b>${money(bonus)}</b><span>${t("pj_bonus_paid")}</span></div><div class="pill grey"><b>${money(cost/(inv.years*12))}</b><span>${t("pj_avg")}</span></div></div></div>
+    <div class="card"><h3>${t("pj_end")}</h3><div class="big" style="font-size:2.2rem;font-weight:800;color:var(--teal)">${money(ys[ys.length-1].bal)}</div>
+      <p class="sub">${t("pj_end_p", money(interest))}</p>
+      <h3 style="margin-top:14px">${t("pj_where_h")}</h3>
+      <div class="bar" style="height:16px;background:var(--teal)" aria-hidden="true"><i style="width:${pctSpent.toFixed(1)}%;background:var(--coral);border-radius:0"></i></div>
+      <div class="legend"><span style="--c:var(--coral)">${t("pj_spent")}: ${money(spent)}</span><span style="--c:var(--teal)">${t("pj_vault")}: ${money(toVault)}</span></div></div>
+  </div>
+  <div class="card stack"><div class="tablewrap"><table style="min-width:720px">
+    <thead><tr><th>${t("pj_th_year")}</th><th>${t("pj_allow")}</th><th>${t("pj_bonus_paid")}</th><th>${t("pj_th_cost")}</th><th>${t("th_saved")}</th><th>${t("th_int")}</th><th>${t("th_bal")}</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td>${t("total")}</td><td>${money(allow)}</td><td>${money(bonus)}</td><td>${money(cost)}</td><td>${money(saved)}</td><td>${money(interest)}</td><td>${money(ys[ys.length-1].bal)}</td></tr></tfoot>
+  </table></div><p class="sub" style="margin:12px 0 0">${t("pj_note")}</p></div>`;
+}
+function viewProj(){
+  if(!inv) invInit();
+  const f = (k,label,step,hint="") => `<label class="f">${label}<input type="number" data-inv="${k}" value="${inv[k]}" step="${step}" min="0">${hint?`<small>${hint}</small>`:""}</label>`;
+  return `
+  <div class="sectionhead"><div><h2>${t("pj_h")}</h2><p>${t("pj_p")}</p></div></div>
+  <div class="card">
+    <div style="font-weight:700;font-size:.88rem">${t("pj_years")}</div>
+    <div class="swatches">${[1,2,3,4,5].map(n=>`<button type="button" class="sw ${inv.years===n?"on":""}" data-act="invy" data-v="${n}">${yearsTxt(n)}</button>`).join("")}</div>
+    <div class="fields">
+      ${f("mesada",t("f_allow"),"0.01")}${f("save",t("f_save"),"0.01")}${f("bonusPct",t("f_bpct"),"0.1")}${f("bonusCap",t("f_bcap"),"0.01")}${f("raise",t("pj_raise"),"0.5",t("pj_raise_h"))}
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn ghost small" data-act="invreset">${t("pj_use_plan")}</button></div>
+  </div>
+  <div id="invOut">${invOut()}</div>`;
+}
+
 /* ---------- vários anos ---------- */
 function rangeLabel(start){
   const [y,m] = start.split("-").map(Number), f = d => cap(d.toLocaleDateString(loc(),{month:"short",year:"numeric"}).replace(".",""));
@@ -846,11 +918,12 @@ function render(){
   document.getElementById("brandSub").textContent = t("brand_sub");
   document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
   document.getElementById("who").setAttribute("aria-label", t("who_aria"));
-  document.getElementById("nav").innerHTML = TABS.map(([k,l])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${t(l)}</button>`).join("");
+  if(!isPai() && tab==="proj") tab = "inicio";
+  document.getElementById("nav").innerHTML = TABS.filter(([k])=>k!=="proj"||isPai()).map(([k,l])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${t(l)}</button>`).join("");
   const bp = document.getElementById("btnPai"), bf = document.getElementById("btnFilha");
   bp.textContent = t("dad"); bf.textContent = t("daughter");
   bp.classList.toggle("on", isPai()); bf.classList.toggle("on", !isPai());
-  document.getElementById("view").innerHTML = {inicio:viewInicio,meses:viewMeses,sonhos:viewSonhos,retiradas:viewRetiradas,gastos:viewGastos,simulador:viewSimulador,aprender:viewAprender,ajustes:viewAjustes}[tab]();
+  document.getElementById("view").innerHTML = {inicio:viewInicio,meses:viewMeses,sonhos:viewSonhos,retiradas:viewRetiradas,gastos:viewGastos,proj:viewProj,simulador:viewSimulador,aprender:viewAprender,ajustes:viewAjustes}[tab]();
   document.title = t("title");
   bind();
   checkBadges();
@@ -892,6 +965,11 @@ function bind(){
     S.base = g("base"); S.tae = num("tae"); S.initial = num("initial"); S.start = g("start") || todayYM();
     sim = null; save(); render(); toast(t("set_saved"));
   });
+  document.querySelectorAll("[data-inv]").forEach(el=>el.addEventListener("input", e=>{
+    const k = e.target.dataset.inv; inv[k] = Math.max(0, parseFloat(e.target.value) || 0);
+    if(k==="raise"){ S.raise = inv.raise; save(); }
+    document.getElementById("invOut").innerHTML = invOut();
+  }));
   const ef = document.getElementById("exForm");
   if(ef) ef.addEventListener("submit", e=>{
     e.preventDefault();
@@ -915,6 +993,8 @@ document.addEventListener("click", e=>{
   const a = el.dataset.act, i = +el.dataset.i;
   if(a==="confirm"){ S.months[i] = Object.assign({}, S.months[i], {done:true}); save(); render(); toast(t("toast_confirmed", monthLong(i))); }
   else if(a==="unconfirm"){ S.months[i] = Object.assign({}, S.months[i], {done:false}); save(); render(); toast(t("toast_unconfirmed", monthLong(i))); }
+  else if(a==="invy"){ inv.years = +el.dataset.v; render(); }
+  else if(a==="invreset"){ invInit(); render(); }
   else if(a==="newyear"){ startNewYear(); }
   else if(a==="delex"){ const id=+el.dataset.id; S.expenses = S.expenses.filter(x=>x.id!==id); save(); render(); }
   else if(a==="delgoal"){ S.goals.splice(+el.dataset.k,1); save(); render(); }
