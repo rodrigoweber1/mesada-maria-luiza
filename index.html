@@ -337,7 +337,12 @@ const D = {
  pj_end:["Saldo final do cofre","Final piggy bank balance","Saldo final de la hucha"],
  pj_end_p:["Poupança + bônus + {0} de juros do banco, que não saem do seu bolso.","Savings + bonus + {0} of bank interest, which doesn't come from your pocket.","Ahorro + bono + {0} de intereses del banco, que no salen de tu bolsillo."],
  pj_th_year:["Ano","Year","Año"], pj_th_cost:["Custo para você","Cost to you","Costo para ti"], pj_year_n:["Ano {0}","Year {0}","Año {0}"],
- pj_note:["Considera que não haverá retiradas e que os valores se mantêm, exceto pelo reajuste anual. O saldo inicial do cofre é o do plano.","Assumes no withdrawals and that amounts stay the same apart from the yearly increase. The starting balance is the plan's.","Supone que no habrá retiros y que los importes se mantienen salvo el aumento anual. El saldo inicial es el del plan."]
+ pj_note:["Considera que não haverá retiradas e que os valores se mantêm, exceto pelo reajuste anual. O saldo inicial do cofre é o do plano.","Assumes no withdrawals and that amounts stay the same apart from the yearly increase. The starting balance is the plan's.","Supone que no habrá retiros y que los importes se mantienen salvo el aumento anual. El saldo inicial es el del plan."],
+ cat_h:["Suas categorias de gasto","Your spending categories","Tus categorías de gasto"],
+ cat_hint:["Crie tipos de gasto do seu jeito: livros, passeios, cabelo…","Create your own types of spending: books, outings, haircut…","Crea tus propios tipos de gasto: libros, paseos, peluquería…"],
+ cat_ph:["Nova categoria (ex.: Livros)","New category (e.g. Books)","Nueva categoría (p. ej.: Libros)"], cat_create:["Criar categoria","Create category","Crear categoría"],
+ cat_created:["Categoria criada","Category created","Categoría creada"], cat_dup:["Essa categoria já existe","That category already exists","Esa categoría ya existe"],
+ cat_none:["Você ainda não criou categorias próprias.","You haven't created any categories yet.","Aún no has creado categorías propias."]
 };
 const LANGS = {pt:"pt-BR", en:"en-IE", es:"es-ES"}, LIDX = {pt:0, en:1, es:2};
 const THEMES = {
@@ -351,7 +356,7 @@ const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
   mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
-  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, role:"pai",
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
 let S = load();
@@ -823,17 +828,21 @@ function viewHistory(){
 /* ---------- gastos por categoria ---------- */
 let spMonth = null, ctPrice = 0;
 const CATS = ["snacks","fun","gifts","stuff","other"];
+let lastCat = null;
+const catList = () => CATS.map(k=>({id:k, name:t("cat_"+k), own:false})).concat((S.cats||[]).map(c=>({id:c.id, name:esc(c.name), own:true})));
+const catOf = e => catList().some(c=>c.id===e.cat) ? e.cat : "other";
+const catName = id => (catList().find(c=>c.id===id) || {name:t("cat_other")}).name;
 function viewGastos(){
   const c = calc(S), ci = Math.max(0, Math.min(11, currentIdx()));
   const m = spMonth ?? ci, row = c.rows[m];
   const ex = S.expenses || [], mine = ex.filter(e=>e.i===m);
   const logged = mine.reduce((a,e)=>a+e.amount,0), left = row.spent - logged;
   const bars = list => {
-    const sm = CATS.map(k=>({k, v:list.filter(e=>e.cat===k).reduce((a,e)=>a+e.amount,0)})), top = Math.max(...sm.map(x=>x.v), 1);
-    return sm.map(x=>`<div class="hbar" style="grid-template-columns:140px 1fr 90px"><span>${t("cat_"+x.k)}</span><div class="bar coral"><i style="width:${x.v/top*100}%"></i></div><b>${money(x.v)}</b></div>`).join("");
+    const sm = catList().map(c=>({c, v:list.filter(e=>catOf(e)===c.id).reduce((a,e)=>a+e.amount,0)})), top = Math.max(...sm.map(x=>x.v), 1);
+    return sm.map(x=>`<div class="hbar" style="grid-template-columns:140px 1fr 90px"><span>${x.c.name}</span><div class="bar coral"><i style="width:${x.v/top*100}%"></i></div><b>${money(x.v)}</b></div>`).join("");
   };
   const msg = logged>0 ? (left < -0.005 ? t("sp_over", money(-left)) : t("sp_ok")) : "";
-  const list = mine.map(e=>`<div class="goal"><div><h4>${esc(e.note || t("cat_"+e.cat))}</h4><div class="when">${t("cat_"+e.cat)}</div></div>
+  const list = mine.map(e=>`<div class="goal"><div><h4>${e.note ? esc(e.note) : catName(catOf(e))}</h4><div class="when">${catName(catOf(e))}</div></div>
       <div class="price">${money(e.amount)}<br><button class="x" data-act="delex" data-id="${e.id}">${t("remove")}</button></div></div>`).join("");
   return `
   <div class="sectionhead"><div><h2>${t("sp_h")}</h2><p>${t("sp_p")}</p></div>
@@ -848,9 +857,15 @@ function viewGastos(){
     ${list || `<div class="empty">${t("sp_none")}</div>`}
     <form class="addgoal" id="exForm">
       <input type="number" id="eAmt" placeholder="${esc(t("wd_amt"))}" min="0.01" step="0.01" required aria-label="${esc(t("wd_amt"))}">
-      <select id="eCat" aria-label="${esc(t("sp_cat_aria"))}">${CATS.map(k=>`<option value="${k}">${t("cat_"+k)}</option>`).join("")}</select>
+      <select id="eCat" aria-label="${esc(t("sp_cat_aria"))}">${catList().map(c=>`<option value="${c.id}" ${c.id===lastCat?"selected":""}>${c.name}</option>`).join("")}</select>
       <input type="text" id="eNote" placeholder="${esc(t("sp_note"))}" maxlength="60" aria-label="${esc(t("sp_note"))}">
       <button class="btn coral" type="submit">${t("sp_add")}</button>
+    </form></div>
+  <div class="card stack"><h3>${t("cat_h")}</h3><p class="sub">${t("cat_hint")}</p>
+    <div class="row" style="margin-bottom:12px">${(S.cats||[]).length ? S.cats.map(c=>`<span class="tag ok" style="background:var(--coral-soft);color:var(--ink);font-size:.86rem">${esc(c.name)} <button class="x" data-act="delcat" data-id="${c.id}" aria-label="${esc(t("remove"))}">${t("remove")}</button></span>`).join("") : `<span class="sub" style="margin:0">${t("cat_none")}</span>`}</div>
+    <form class="addgoal" id="catForm" style="margin-top:0">
+      <input type="text" id="catName" placeholder="${esc(t("cat_ph"))}" maxlength="30" required aria-label="${esc(t("cat_ph"))}">
+      <button class="btn coral" type="submit">${t("cat_create")}</button>
     </form></div>
   <div class="grid2">
     <div class="card"><h3>${t("sp_by_cat", monthLong(m))}</h3>${bars(mine)}</div>
@@ -975,8 +990,17 @@ function bind(){
     e.preventDefault();
     const amt = parseFloat(document.getElementById("eAmt").value);
     if(!(amt>0)) return;
-    S.expenses.push({id:newId(), i:spMonth ?? Math.max(0,Math.min(11,currentIdx())), cat:document.getElementById("eCat").value, amount:amt, note:document.getElementById("eNote").value.trim()});
+    S.expenses.push({id:newId(), i:spMonth ?? Math.max(0,Math.min(11,currentIdx())), cat:(lastCat = document.getElementById("eCat").value), amount:amt, note:document.getElementById("eNote").value.trim()});
     save(); render(); toast(t("sp_added"));
+  });
+  const ec = document.getElementById("eCat");
+  if(ec) ec.addEventListener("change", e=>{ lastCat = e.target.value; });
+  const cf = document.getElementById("catForm");
+  if(cf) cf.addEventListener("submit", e=>{
+    e.preventDefault();
+    const name = document.getElementById("catName").value.trim(); if(!name) return;
+    if(catList().some(c=>c.name.toLowerCase()===esc(name).toLowerCase())){ toast(t("cat_dup")); return; }
+    const id = "c" + newId(); S.cats.push({id, name}); lastCat = id; save(); render(); toast(t("cat_created"));
   });
   const cp = document.getElementById("ctPrice");
   if(cp) cp.addEventListener("input", e=>{ ctPrice = parseFloat(e.target.value) || 0; document.getElementById("ctOut").innerHTML = calcOut(ctPrice); });
@@ -996,6 +1020,7 @@ document.addEventListener("click", e=>{
   else if(a==="invy"){ inv.years = +el.dataset.v; render(); }
   else if(a==="invreset"){ invInit(); render(); }
   else if(a==="newyear"){ startNewYear(); }
+  else if(a==="delcat"){ S.cats = S.cats.filter(c=>c.id!==el.dataset.id); if(lastCat===el.dataset.id) lastCat=null; save(); render(); }
   else if(a==="delex"){ const id=+el.dataset.id; S.expenses = S.expenses.filter(x=>x.id!==id); save(); render(); }
   else if(a==="delgoal"){ S.goals.splice(+el.dataset.k,1); save(); render(); }
   else if(a==="delwd"){ const id=+el.dataset.id; S.withdrawals = S.withdrawals.filter(w=>w.id!==id); save(); render(); }
