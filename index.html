@@ -164,7 +164,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 /* ---------- textos: [português, inglês, espanhol] ---------- */
 const D = {
  dad:["Pai","Dad","Papá"], daughter:["Filha","Daughter","Hija"],
- brand:["Mesada","Allowance","Paga"], brand_sub:["Pai & Filha · poupar juntos","Dad & Daughter · saving together","Papá e hija · ahorrar juntos"],
+ brand:["Mesada","Allowance","Paga"], brand_sub:["poupar juntos","saving together","ahorrar juntos"],
  title:["SuperPenny · {k}","SuperPenny · {k}","SuperPenny · {k}"],
  nav_aria:["Seções","Sections","Secciones"], who_aria:["Quem está usando","Who is using it","Quién lo usa"],
  t_inicio:["Início","Home","Inicio"], t_meses:["Meses","Months","Meses"], t_sonhos:["Sonhos","Dreams","Sueños"],
@@ -960,7 +960,7 @@ function render(){
   document.getElementById("brandMascot").innerHTML = mascot();
   document.getElementById("fav").href = "data:image/svg+xml," + encodeURIComponent(mascot());
   document.getElementById("brandName").textContent = "SuperPenny";
-  document.getElementById("brandSub").textContent = t("brand_sub");
+  document.getElementById("brandSub").textContent = (S.btnPai || t("dad")) + " & " + (S.btnFilha || t("daughter")) + " · " + t("brand_sub");
   document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
   document.getElementById("who").setAttribute("aria-label", t("who_aria"));
   if(!isPai() && tab==="proj") tab = "inicio";
