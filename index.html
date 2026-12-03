@@ -195,6 +195,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 .sheet .panel{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;animation:slideup .32s cubic-bezier(.2,.9,.3,1) both}
 .sheet .group{background:rgba(248,248,250,.97);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:14px;overflow:hidden}
 .sheet .group+.group{margin-top:8px}
+.sheet .gh{padding:10px 18px 2px;font-size:12px;font-weight:700;color:#5F646C;text-transform:none}
 .sheet button{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:0 18px;height:56px;font-size:17px;color:var(--teal);cursor:pointer;text-align:left}
 .sheet button+button{border-top:.5px solid rgba(60,60,67,.25)}
 .sheet button:active{background:rgba(60,60,67,.12)}
@@ -358,7 +359,7 @@ const D = {
  f_base:["Base do bônus","Bonus base","Base del bono"], f_base_h:["Sobre o que se calcula a porcentagem.","What the percentage is applied to.","Sobre qué se calcula el porcentaje."],
  base_acc:["Saldo acumulado","Accumulated balance","Saldo acumulado"], base_month:["Poupança do mês","Savings of the month","Ahorro del mes"],
  f_tae:["Taxa da conta remunerada (% ao ano)","Savings account rate (% per year)","Tasa de la cuenta remunerada (% anual)"],
- f_tae_h:["Considera TAE = TIN, como na planilha.","Assumes effective rate = nominal rate, as in the spreadsheet.","Considera TAE = TIN, como en la hoja."],
+ f_tae_h:["Juros que o banco paga por ano sobre o que está no cofre (na planilha: 1,15).","Interest the bank pays per year on what is in the piggy bank (spreadsheet: 1.15).","Intereses que el banco paga al año sobre lo que hay en la hucha (en la hoja: 1,15)."],
  f_init:["Saldo inicial (€)","Initial balance (€)","Saldo inicial (€)"], f_start:["Mês de início","Start month","Mes de inicio"],
  save_set:["Salvar ajustes","Save settings","Guardar ajustes"], set_saved:["Ajustes salvos","Settings saved","Ajustes guardados"],
  bk_h:["Backup","Backup","Copia de seguridad"],
@@ -454,7 +455,7 @@ const D = {
  cv_reduce:["Respeitar a opção «reduzir movimento» do sistema (capa sem animação)","Respect the system “reduce motion” setting (cover without animation)","Respetar la opción «reducir movimiento» del sistema (portada sin animación)"],
  upd_msg:["Nova versão disponível","New version available","Nueva versión disponible"], upd_btn:["Atualizar","Update","Actualizar"], upd_later:["Depois","Later","Después"],
  upd_none:["Você já está na versão mais recente","You're on the latest version","Ya tienes la última versión"], upd_check:["Verificar atualizações","Check for updates","Buscar actualizaciones"], upd_ver:["Versão {0}","Version {0}","Versión {0}"],
- t_more:["Mais","More","Más"], cancel:["Cancelar","Cancel","Cancelar"]
+ t_more:["Mais","More","Más"], dad_area:["Área do pai","Dad's area","Área del padre"], save_cap:["A poupança não pode passar da mesada: ajustei para {0}","Savings can't exceed the allowance: set to {0}","El ahorro no puede superar la paga: ajustado a {0}"], cancel:["Cancelar","Cancel","Cancelar"]
 };
 const LANGS = {pt:"pt-BR", en:"en-IE", es:"es-ES"}, LIDX = {pt:0, en:1, es:2};
 const THEMES = {
@@ -1108,7 +1109,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.4";
+const APP_VERSION = "2026-12-04.5";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1144,14 +1145,17 @@ const ICON = {
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const MAIN_TABS = ["inicio","meses","gastos","sonhos"];
 const tabLabel = k => t(Object.fromEntries(TABS)[k]);
-function moreTabs(){ return ["retiradas","proj","simulador","aprender","ajustes"].filter(k=>k!=="proj"||isPai()); }
+function moreTabs(){ return ["retiradas","simulador","aprender","ajustes"]; }
+function dadTabs(){ return isPai() ? ["proj"] : []; }
 function renderTabbar(){
   const inMore = !MAIN_TABS.includes(tab);
   document.getElementById("tabbar").innerHTML = MAIN_TABS.map(k=>`<button type="button" data-tab="${k}" class="${tab===k?"on":""}" ${tab===k?'aria-current="page"':""}>${ico(k)}<span>${tabLabel(k)}</span></button>`).join("")
-    + `<button type="button" data-act="more" class="${inMore?"on":""}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>${t("t_more")}</span></button>`;
+    + `<button type="button" data-act="more" class="${inMore?"on":""}">${inMore ? ico(tab) : `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`}<span>${inMore ? tabLabel(tab) : t("t_more")}</span></button>`;
 }
 function openSheet(){
-  document.getElementById("sheetPanel").innerHTML = `<div class="group">${moreTabs().map(k=>`<button type="button" data-tab="${k}" class="${tab===k?"on":""}">${ico(k)}<span>${tabLabel(k)}</span></button>`).join("")}</div>
+  const btn = k => `<button type="button" data-tab="${k}" class="${tab===k?"on":""}">${ico(k)}<span>${tabLabel(k)}</span></button>`;
+  document.getElementById("sheetPanel").innerHTML = `<div class="group">${moreTabs().map(btn).join("")}</div>
+    ${dadTabs().length ? `<div class="group"><div class="gh">${t("dad_area")}</div>${dadTabs().map(btn).join("")}</div>` : ""}
     <div class="group"><button type="button" class="cancel" data-act="closesheet">${t("cancel")}</button></div>`;
   document.getElementById("sheet").hidden = false;
 }
@@ -1250,8 +1254,9 @@ function bind(){
     const num = id => Math.max(0, parseFloat(g(id).replace(",",".")) || 0);
     S.filha = g("filha").trim() || DEFAULTS.filha; S.pai = g("pai").trim();
     S.mesada = num("mesada"); S.save = num("save"); S.bonusPct = num("bonusPct"); S.bonusCap = num("bonusCap");
+    if(S.save > S.mesada){ S.save = S.mesada; toast(t("save_cap", money(S.mesada))); }
     S.base = g("base"); S.tae = num("tae"); S.initial = num("initial"); S.start = g("start") || todayYM();
-    sim = null; save(); render(); toast(t("set_saved"));
+    sim = null; save(); render(); if(!document.getElementById("toast").classList.contains("show")) toast(t("set_saved"));
   });
   document.querySelectorAll("[data-inv]").forEach(el=>el.addEventListener("input", e=>{
     const k = e.target.dataset.inv; inv[k] = Math.max(0, parseFloat(e.target.value) || 0);
