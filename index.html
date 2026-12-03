@@ -133,6 +133,26 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 .badge b{display:block;font-size:.9rem;line-height:1.15}
 .badge small{color:var(--muted);font-size:.76rem;line-height:1.2;display:block;margin-top:2px}
 .badge.off{opacity:.55}.badge.off i{background:#E6E0D2;color:#8A8576}
+.cover{position:fixed;inset:0;z-index:50;background:var(--teal);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;overflow:hidden;cursor:pointer;transition:opacity .6s,transform .6s}
+.cover[hidden]{display:none}
+.cover.out{opacity:0;transform:scale(1.05);pointer-events:none}
+.cover .hero-m{width:min(46vw,190px);position:relative;animation:fly 1.3s cubic-bezier(.2,.9,.25,1) both,bob 3.2s ease-in-out 1.3s infinite}
+.cover .hero-m svg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px #0004)}
+.cover .cape{transform-box:fill-box;transform-origin:50% 0;animation:flap .8s ease-in-out infinite alternate}
+.cover h1{font-size:clamp(2.4rem,9vw,4rem);font-weight:800;letter-spacing:-.02em;margin-top:14px;position:relative}
+.cover h1 span{display:inline-block;opacity:0;transform:translateY(26px);animation:rise .55s cubic-bezier(.2,.9,.3,1.2) forwards}
+.cover .tag{margin:0;opacity:0;font-weight:700;position:relative;animation:fadein .8s 2s forwards}
+.cover .btn-enter{margin-top:22px;border:0;border-radius:99px;padding:13px 34px;font-weight:800;font-size:1.05rem;background:var(--gold);color:#3A2A00;cursor:pointer;opacity:0;position:relative;animation:fadein .6s 2.5s forwards,pulse 1.8s 3.1s ease-in-out infinite}
+.cover .cn{position:absolute;top:0;border-radius:50%;background:var(--gold);border:2px solid #B98618;opacity:.85;animation:fall linear infinite,spin ease-in-out infinite}
+@keyframes fly{from{transform:translate(-70vw,-35vh) rotate(-30deg) scale(.3);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+@keyframes bob{50%{transform:translateY(-12px) rotate(2.5deg)}}
+@keyframes flap{from{transform:skewX(-7deg) scaleY(1)}to{transform:skewX(7deg) scaleY(1.07)}}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes fadein{to{opacity:1}}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes fall{from{translate:0 -12vh}to{translate:0 112vh}}
+@keyframes spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.15)}}
+@media (prefers-reduced-motion:reduce){.cover *{animation:none!important;opacity:1!important;transform:none!important}.cover .cn{display:none}}
 @media (max-width:760px){
   .hero,.grid2{grid-template-columns:1fr}
   .balance .big{font-size:2.5rem}
@@ -157,6 +177,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
   </div>
 </header>
 <main><div class="wrap" id="view"></div></main>
+<div class="cover" id="cover" role="dialog" aria-modal="true" aria-label="SuperPenny" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -348,7 +369,10 @@ const D = {
  cat_created:["Categoria criada","Category created","Categoría creada"], cat_dup:["Essa categoria já existe","That category already exists","Esa categoría ya existe"],
  cat_none:["Você ainda não criou categorias próprias.","You haven't created any categories yet.","Aún no has creado categorías propias."],
  bt_dad:["Texto do botão do pai","Dad button text","Texto del botón del padre"], bt_kid:["Texto do botão da filha","Daughter button text","Texto del botón de la hija"],
- bt_hint:["Deixe em branco para usar o padrão. Ex.: Papai, Rodrigo, Maria.","Leave blank to use the default. E.g. Daddy, Rodrigo, Maria.","Déjalo en blanco para usar el predeterminado. P. ej.: Papi, Rodrigo, María."]
+ bt_hint:["Deixe em branco para usar o padrão. Ex.: Papai, Rodrigo, Maria.","Leave blank to use the default. E.g. Daddy, Rodrigo, Maria.","Déjalo en blanco para usar el predeterminado. P. ej.: Papi, Rodrigo, María."],
+ cv_enter:["Entrar","Enter","Entrar"],
+ cv_set:["Mostrar a capa animada ao abrir o app","Show the animated cover when opening the app","Mostrar la portada animada al abrir la app"],
+ cv_replay:["Rever a capa","Replay the cover","Ver la portada otra vez"]
 };
 const LANGS = {pt:"pt-BR", en:"en-IE", es:"es-ES"}, LIDX = {pt:0, en:1, es:2};
 const THEMES = {
@@ -362,7 +386,7 @@ const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
   mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
-  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], btnPai:"", btnFilha:"", role:"pai",
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], cover:true, btnPai:"", btnFilha:"", role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
 let S = load();
@@ -460,7 +484,7 @@ function mascot(glyph){
        <circle cx="25.6" cy="28.2" r="1.5" fill="#3A2A00"/><circle cx="39.6" cy="28.2" r="1.5" fill="#3A2A00"/>
        <path d="M25 38Q32 44 39 38" stroke="#5C4200" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-    <path d="M13 24Q4 44 10 61L29 52L53 61Q58 42 51 24Z" fill="${cape}"/>
+    <path class="cape" d="M13 24Q4 44 10 61L29 52L53 61Q58 42 51 24Z" fill="${cape}"/>
     <path d="M29 52L53 61Q55 56 55 52Z" fill="#0002"/>
     <circle cx="32" cy="30" r="21" fill="#E9B44C" stroke="#B98618" stroke-width="3"/>
     <circle cx="32" cy="30" r="15.5" fill="none" stroke="#F6D77E" stroke-width="1.6"/>
@@ -740,6 +764,8 @@ function viewAjustes(){
       <label class="f">${t("bt_dad")}<input type="text" data-btn="btnPai" value="${esc(S.btnPai||"")}" placeholder="${esc(D.dad[LIDX[S.lang]])}" maxlength="14"></label>
       <label class="f">${t("bt_kid")}<input type="text" data-btn="btnFilha" value="${esc(S.btnFilha||"")}" placeholder="${esc(D.daughter[LIDX[S.lang]])}" maxlength="14"><small>${t("bt_hint")}</small></label>
     </div>
+    <label class="f" style="display:flex;gap:10px;align-items:center;margin:0 0 14px"><input type="checkbox" data-cover="1" ${S.cover!==false?"checked":""} style="width:auto;display:inline-block;margin:0"> ${t("cv_set")}</label>
+    <div class="row" style="margin-bottom:14px"><button class="btn ghost small" type="button" data-act="cover">${t("cv_replay")}</button></div>
     <div class="swatches">${sw}</div>
     <div class="row" style="gap:22px">
       <label class="f">${t("c_dad")}<input type="color" data-color="cPai" value="${col.pai}"></label>
@@ -953,6 +979,29 @@ function calcOut(price){
   return h;
 }
 
+/* ---------- capa animada ---------- */
+function showCover(){
+  const el = document.getElementById("cover");
+  const sub = (S.btnPai || t("dad")) + " & " + (S.btnFilha || t("daughter")) + " · " + t("brand_sub");
+  const letters = "SuperPenny".split("").map((ch,i)=>`<span aria-hidden="true" style="animation-delay:${(1.1+i*0.07).toFixed(2)}s">${ch}</span>`).join("");
+  let coins = "";
+  for(let i=0;i<16;i++){
+    const sz = 14 + (i*7)%14;
+    coins += `<i class="cn" style="left:${(i*37)%100}%;width:${sz}px;height:${sz}px;animation-duration:${4+(i*13)%5}s,${(1.2+(i%3)*0.4).toFixed(1)}s;animation-delay:${((i*0.45)%4).toFixed(2)}s,0s"></i>`;
+  }
+  el.innerHTML = `${coins}<div class="hero-m">${mascot()}</div><h1 aria-label="SuperPenny">${letters}</h1><p class="tag">${esc(sub)}</p><button class="btn-enter" type="button">${t("cv_enter")}</button>`;
+  el.classList.remove("out"); el.hidden = false;
+  el.querySelector(".btn-enter").focus();
+}
+function closeCover(){
+  const el = document.getElementById("cover"); if(el.hidden) return;
+  el.classList.add("out");
+  try{ sessionStorage.setItem("sp-cover","1"); }catch(e){}
+  setTimeout(()=>{ el.hidden = true; }, 600);
+}
+document.getElementById("cover").addEventListener("click", closeCover);
+document.addEventListener("keydown", e=>{ if(!document.getElementById("cover").hidden && ["Enter"," ","Escape"].includes(e.key)){ e.preventDefault(); closeCover(); } });
+
 /* ---------- render ---------- */
 function render(){
   applyTheme();
@@ -1047,6 +1096,7 @@ document.addEventListener("click", e=>{
   const a = el.dataset.act, i = +el.dataset.i;
   if(a==="confirm"){ S.months[i] = Object.assign({}, S.months[i], {done:true}); save(); render(); toast(t("toast_confirmed", monthLong(i))); }
   else if(a==="unconfirm"){ S.months[i] = Object.assign({}, S.months[i], {done:false}); save(); render(); toast(t("toast_unconfirmed", monthLong(i))); }
+  else if(a==="cover"){ showCover(); }
   else if(a==="invy"){ inv.years = +el.dataset.v; render(); }
   else if(a==="invreset"){ invInit(); render(); }
   else if(a==="newyear"){ startNewYear(); }
@@ -1069,6 +1119,7 @@ document.addEventListener("click", e=>{
 });
 document.addEventListener("change", e=>{
   const d = e.target.dataset || {};
+  if("cover" in d){ S.cover = e.target.checked; save(); return; }
   if(d.btn){ S[d.btn] = e.target.value.trim().slice(0,14); save(); render(); return; }
   if("sp" in d){ spMonth = +e.target.value; render(); return; }
   if("lang" in d){ S.lang = e.target.value; save(); render(); return; }
@@ -1081,6 +1132,7 @@ document.addEventListener("change", e=>{
 document.getElementById("btnPai").onclick = ()=>{ S.role="pai"; save(); render(); };
 document.getElementById("btnFilha").onclick = ()=>{ S.role="filha"; save(); render(); };
 render();
+try{ if(S.cover!==false && !sessionStorage.getItem("sp-cover")) showCover(); }catch(e){ if(S.cover!==false) showCover(); }
 </script>
 </body>
 </html>
