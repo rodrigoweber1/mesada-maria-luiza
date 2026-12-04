@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SuperPiggy">
 <meta name="theme-color" content="#FFFFFF">
-<title>SuperPiggy · Pai & Filha</title>
+<title>SuperPiggy</title>
 <link rel="icon" id="fav" href="data:,">
 <style>
 :root{
@@ -236,7 +236,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
   <div class="wrap">
     <div class="brand">
       <span id="brandMascot" aria-hidden="true"></span>
-      <div><span id="brandName"></span><small id="brandSub"></small></div>
+      <div><span id="brandName"></span></div>
     </div>
     <nav id="nav"></nav>
     <div class="who" role="group" id="who">
@@ -1421,7 +1421,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.21";
+const APP_VERSION = "2026-12-04.22";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1498,14 +1498,13 @@ function setTouchIcon(){
 /* ---------- capa animada ---------- */
 function showCover(){
   const el = document.getElementById("cover");
-  const sub = (S.btnPai || t("dad")) + " & " + kidLabel();
   const letters = "SuperPiggy".split("").map((ch,i)=>`<span aria-hidden="true" style="animation-delay:${(1.1+i*0.07).toFixed(2)}s">${ch}</span>`).join("");
   let coins = "";
   for(let i=0;i<16;i++){
     const sz = 14 + (i*7)%14;
     coins += `<i class="cn" style="left:${(i*37)%100}%;width:${sz}px;height:${sz}px;animation-duration:${4+(i*13)%5}s;animation-delay:${((i*0.45)%4).toFixed(2)}s"><b style="animation-duration:${(1.2+(i%3)*0.4).toFixed(1)}s"></b></i>`;
   }
-  el.innerHTML = `${coins}<div class="hero-m">${mascot()}</div><h1 aria-label="SuperPiggy">${letters}</h1><p class="tag">${esc(sub)}</p><button class="btn-enter" type="button">${t("cv_enter")}</button>`;
+  el.innerHTML = `${coins}<div class="hero-m">${mascot()}</div><h1 aria-label="SuperPiggy">${letters}</h1><button class="btn-enter" type="button">${t("cv_enter")}</button>`;
   el.classList.toggle("force", !S.coverReduce);
   el.classList.remove("out"); el.hidden = false;
   el.querySelector(".btn-enter").focus();
@@ -1535,7 +1534,6 @@ function render(){
   document.getElementById("brandMascot").innerHTML = mascot();
   document.getElementById("fav").href = "data:image/svg+xml," + encodeURIComponent(mascot());
   document.getElementById("brandName").textContent = "SuperPiggy";
-  document.getElementById("brandSub").textContent = (S.btnPai || t("dad")) + " & " + kidLabel();
   document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
   document.getElementById("who").setAttribute("aria-label", t("who_aria"));
   if(!tabOk(tab)) tab = "inicio";
