@@ -657,7 +657,7 @@ function switchKid(i){
 function addKid(name){
   syncKid();
   const k = pickKid(DEFAULTS);
-  Object.assign(k, {kidId:"k"+newId(), filha:name, mesada:S.mesada, save:S.save, bonusPct:S.bonusPct, bonusCap:S.bonusCap, bonusGifts:S.bonusGifts, base:S.base, tae:S.tae, raise:S.raise||0, start:todayYM(), cFilha:KID_COLORS[S.children.length % KID_COLORS.length], btnFilha:""});
+  Object.assign(k, {kidId:"k"+newId(), filha:name, start:todayYM(), cFilha:KID_COLORS[S.children.length % KID_COLORS.length], btnFilha:""});
   S.children.push(k); switchKid(S.children.length-1); toast(t("kid_added", name));
 }
 function removeCurKid(){
@@ -1524,7 +1524,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.24";
+const APP_VERSION = "2026-12-04.25";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
