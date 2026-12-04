@@ -454,6 +454,7 @@ const D = {
  gf_default:["Presente","Gift","Regalo"], gf_spend:["para gastar","to spend","para gastar"], gf_in_vault:["guardado no cofre","in the piggy bank","en la hucha"],
  gf_none:["Nenhum presente registrado ainda.","No gifts recorded yet.","Aún no hay regalos."], gf_month_aria:["Mês do presente","Gift month","Mes del regalo"],
  gf_sim_h:["E se ela ganhar um presente?","What if she gets a gift?","¿Y si recibe un regalo?"],
+ gf_sim_h_kid:["E se eu ganhar um presente?","What if I get a gift?","¿Y si recibo un regalo?"],
  gf_sim_p:["Veja quanto um presente de outro parente vira no fim do ano se for para o cofre. É só uma simulação.","See what a gift from another relative becomes by the end of the year if it goes in the piggy bank. It's only a simulation.","Mira en qué se convierte un regalo de otro familiar al final del año si va a la hucha. Es solo una simulación."],
  gf_sim_total:["Saldo final com o presente","Final balance with the gift","Saldo final con el regalo"], gf_sim_diff:["A mais no fim do ano","Extra at year end","De más al final del año"],
  gf_sim_grow:["Rendimento sobre o presente","Growth on the gift","Rendimiento sobre el regalo"],
@@ -960,7 +961,7 @@ function simGiftOut(){
 }
 function simGiftCard(){
   const sel = simGift.i ?? Math.max(0, Math.min(11, currentIdx()));
-  return `<div class="card stack"><h3>${t("gf_sim_h")}</h3><p class="sub">${t("gf_sim_p")}</p>
+  return `<div class="card stack"><h3>${t(isPai() ? "gf_sim_h" : "gf_sim_h_kid")}</h3><p class="sub">${t("gf_sim_p")}</p>
     <div class="addgoal" style="margin-top:0">
       <select id="sgMonth" aria-label="${esc(t("gf_month_aria"))}">${calc(S).rows.map(r=>`<option value="${r.i}" ${r.i===sel?"selected":""}>${monthLong(r.i)}</option>`).join("")}</select>
       <input type="number" id="sgAmt" min="0" step="1" value="${simGift.amount}" aria-label="${esc(t("gf_amt_ph"))}">
@@ -1420,7 +1421,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.17";
+const APP_VERSION = "2026-12-04.18";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
