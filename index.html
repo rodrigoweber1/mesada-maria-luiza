@@ -261,7 +261,7 @@ const D = {
  brand:["Mesada","Allowance","Paga"], brand_sub:["poupar juntos","saving together","ahorrar juntos"],
  title:["SuperCoins · {k}","SuperCoins · {k}","SuperCoins · {k}"],
  nav_aria:["Seções","Sections","Secciones"], who_aria:["Quem está usando","Who is using it","Quién lo usa"],
- t_inicio:["Início","Home","Inicio"], t_meses:["Meses","Months","Meses"], t_sonhos:["Sonhos","Dreams","Sueños"],
+ t_inicio:["Início","Home","Inicio"], t_meses:["Coins","Coins","Coins"], t_sonhos:["Sonhos","Dreams","Sueños"],
  t_retiradas:["Retiradas","Withdrawals","Retiros"], t_sim:["E se…?","What if…?","¿Y si…?"], t_aprender:["Aprender","Learn","Aprender"], t_ajustes:["Ajustes","Settings","Ajustes"],
  scene_aria:["Pai e filha de mãos dadas ao lado de uma árvore de moedas que cresce com a poupança","Dad and daughter holding hands next to a coin tree that grows with savings","Padre e hija de la mano junto a un árbol de monedas que crece con el ahorro"],
  seed:["semente","seed","semilla"],
@@ -441,10 +441,11 @@ const D = {
  fam_goal:["Próximo sonho: {0} · {1}%","Next dream: {0} · {1}%","Próximo sueño: {0} · {1}%"], fam_nogoal:["Sem sonhos pendentes","No pending dreams","Sin sueños pendientes"],
  fam_open:["Abrir {0}","Open {0}","Abrir {0}"], fam_plan12:["Plano de 12 meses","12-month plan","Plan de 12 meses"],
  bk_xlsx:["Exportar para Excel","Export to Excel","Exportar a Excel"],
- bk_xlsx_h:["O arquivo Excel (.xlsx) serve para consultar, imprimir e compartilhar. Para restaurar o app, use «Exportar dados» (.json).","The Excel file (.xlsx) is for viewing, printing and sharing. To restore the app, use “Export data” (.json).","El archivo Excel (.xlsx) sirve para consultar, imprimir y compartir. Para restaurar la app, usa «Exportar datos» (.json)."],
+ bk_xlsx_h:["O arquivo Excel (.xlsx) serve para consultar, imprimir e compartilhar, e também restaura o app (a restauração usa uma aba oculta «_backup»: não apague nem edite). Mudar números nas outras abas não altera o app.","The Excel file (.xlsx) is for viewing, printing and sharing, and it also restores the app (restoring uses a hidden “_backup” sheet: don't delete or edit it). Changing numbers in the other sheets does not change the app.","El archivo Excel (.xlsx) sirve para consultar, imprimir y compartir, y también restaura la app (la restauración usa una hoja oculta «_backup»: no la borres ni la edites). Cambiar números en las otras hojas no cambia la app."],
  xl_summary:["Resumo","Summary","Resumen"], xl_name:["Nome","Name","Nombre"], xl_now:["Saldo agora","Balance now","Saldo ahora"], xl_fc:["Previsão em 12 meses","12-month forecast","Previsión en 12 meses"],
  xl_confirmed:["Meses confirmados","Months confirmed","Meses confirmados"], xl_exp:["Gastos","Spending","Gastos"], xl_wd:["Retiradas","Withdrawals","Retiros"],
  xl_cat:["Categoria","Category","Categoría"], xl_desc:["Descrição","Description","Descripción"], xl_amount:["Valor (€)","Amount (€)","Importe (€)"], xl_dream:["Sonho","Dream","Sueño"],
+ imp_noxl:["Esta planilha não tem o backup do SuperCoins. Use um arquivo gerado por «Exportar para Excel» (versão mais recente) ou o .json.","This spreadsheet has no SuperCoins backup. Use a file made by “Export to Excel” (latest version) or the .json.","Esta hoja no tiene la copia de SuperCoins. Usa un archivo hecho con «Exportar a Excel» (última versión) o el .json."],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -981,7 +982,7 @@ function viewAjustes(){
     <p class="sub">${t("bk_p")}</p>
     <p class="sub">${t("bk_xlsx_h")}</p>
     <div class="row"><button class="btn" data-act="exportxlsx">${t("bk_xlsx")}</button><button class="btn ghost" data-act="export">${t("bk_exp")}</button>
-    <label class="btn">${t("bk_imp")}<input type="file" id="imp" accept="application/json" hidden></label>
+    <label class="btn">${t("bk_imp")}<input type="file" id="imp" accept=".json,.xlsx,application/json" hidden></label>
     <button class="btn ghost" data-act="wipe" style="margin-left:auto;color:var(--red)">${t("bk_wipe")}</button></div></div>`;
   const kidsCard = `<div class="card stack"><h3>${t("kids_h")}</h3><p class="sub">${t("kids_p")}</p>
     <div class="swatches" role="group" aria-label="${esc(t("kids_aria"))}">${S.children.map((c,i)=>`<button type="button" class="sw ${i===S.cur?"on":""}" data-act="switchkid" data-i="${i}" aria-pressed="${i===S.cur}">${esc(i===S.cur?S.filha:c.filha)}</button>`).join("")}</div>
@@ -1063,16 +1064,53 @@ function exportXlsx(){
     sheets.push({name:nm, xml:sheetXml(rows,[20,16,16,16,16,16,16,16,14])});
   });
   sheets.unshift({name:t("xl_summary"), xml:sheetXml(summary,[22,16,22,16,16,16,18])});
+  const json = JSON.stringify(S), chunks = ["SuperCoins backup v1"];
+  for(let p=0; p<json.length;){ let q = Math.min(json.length, p+30000); const cc = json.charCodeAt(q-1); if(q<json.length && cc>=0xD800 && cc<=0xDBFF) q--; chunks.push(json.slice(p,q)); p = q; }
+  sheets.push({name:"_backup", hidden:true, xml:sheetXml(chunks.map(x=>[x]),[40])});
   const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"', HD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const files = [
     {name:"[Content_Types].xml", text:HD+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")+'</Types>'},
     {name:"_rels/.rels", text:HD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-    {name:"xl/workbook.xml", text:HD+`<workbook ${NS} ${R}><sheets>${sheets.map((sh,i)=>`<sheet name="${xe(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
+    {name:"xl/workbook.xml", text:HD+`<workbook ${NS} ${R}><sheets>${sheets.map((sh,i)=>`<sheet name="${xe(sh.name)}"${sh.hidden?' state="hidden"':""} sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
     {name:"xl/_rels/workbook.xml.rels", text:HD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")+`<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
     {name:"xl/styles.xml", text:HD+`<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
     ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`, text:sh.xml}))
   ];
   return zipStore(files);
+}
+
+async function unzipReader(buf){
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), dec = new TextDecoder(); let e = buf.length - 22;
+  while(e>=0 && dv.getUint32(e,true)!==0x06054b50) e--;
+  if(e<0) throw new Error("zip");
+  const n = dv.getUint16(e+10,true); let p = dv.getUint32(e+16,true); const ents = {};
+  for(let i=0;i<n;i++){
+    if(dv.getUint32(p,true)!==0x02014b50) throw new Error("zip");
+    const method = dv.getUint16(p+10,true), csz = dv.getUint32(p+20,true), nl = dv.getUint16(p+28,true), el = dv.getUint16(p+30,true), cl = dv.getUint16(p+32,true), off = dv.getUint32(p+42,true);
+    ents[dec.decode(buf.subarray(p+46,p+46+nl))] = {method, csz, off}; p += 46 + nl + el + cl;
+  }
+  return async name => {
+    const en = ents[name]; if(!en) return null;
+    const nl = dv.getUint16(en.off+26,true), el = dv.getUint16(en.off+28,true), st = en.off + 30 + nl + el; let data = buf.subarray(st, st+en.csz);
+    if(en.method===8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    else if(en.method!==0) throw new Error("zip");
+    return dec.decode(data);
+  };
+}
+async function readXlsxBackup(file){
+  const get = await unzipReader(new Uint8Array(await file.arrayBuffer())), P = x => new DOMParser().parseFromString(x, "application/xml");
+  const wbx = await get("xl/workbook.xml"); if(!wbx) throw new Error("xlsx");
+  const sh = [...P(wbx).getElementsByTagName("sheet")].find(x=>x.getAttribute("name")==="_backup"); if(!sh) return null;
+  const rid = sh.getAttribute("r:id") || sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+  const rel = [...P(await get("xl/_rels/workbook.xml.rels")).getElementsByTagName("Relationship")].find(r=>r.getAttribute("Id")===rid); if(!rel) return null;
+  let tg = rel.getAttribute("Target"); tg = tg.startsWith("/") ? tg.slice(1) : "xl/" + tg;
+  const sx = await get(tg); if(!sx) return null;
+  const ssx = await get("xl/sharedStrings.xml"), ss = ssx ? [...P(ssx).getElementsByTagName("si")].map(si=>[...si.getElementsByTagName("t")].map(x=>x.textContent).join("")) : [];
+  const txt = c => { const ty = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+    return ty==="s" ? ss[+v.textContent] : ty==="inlineStr" ? [...c.getElementsByTagName("t")].map(x=>x.textContent).join("") : (v ? v.textContent : ""); };
+  const cells = [...P(sx).getElementsByTagName("c")].filter(c=>/^A\d+$/.test(c.getAttribute("r"))).sort((a,b)=>+a.getAttribute("r").slice(1) - +b.getAttribute("r").slice(1)).map(txt);
+  if(cells[0]!=="SuperCoins backup v1") return null;
+  return JSON.parse(cells.slice(1).join(""));
 }
 
 /* ---------- visão geral da família ---------- */
@@ -1320,7 +1358,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.12";
+const APP_VERSION = "2026-12-04.13";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1419,8 +1457,14 @@ document.getElementById("cover").addEventListener("click", closeCover);
 document.addEventListener("keydown", e=>{ if(!document.getElementById("cover").hidden && ["Enter"," ","Escape"].includes(e.key)){ e.preventDefault(); closeCover(); } });
 
 /* ---------- render ---------- */
-function importFile(file){
-  file.text().then(x=>{ try{ const o = JSON.parse(x); if(!o || typeof o !== "object" || Array.isArray(o)) throw 0; S = normalize(o); dataIssue = null; sim = null; save(); render(); toast(t("imp_ok")); }catch(err){ toast(t("imp_bad")); } });
+async function importFile(file){
+  try{
+    let o;
+    if(/\.xlsx$/i.test(file.name)){ o = await readXlsxBackup(file); if(!o){ toast(t("imp_noxl")); return; } }
+    else o = JSON.parse(await file.text());
+    if(!o || typeof o !== "object" || Array.isArray(o)) throw new Error("bad");
+    const snap = snapS(); S = normalize(o); dataIssue = null; sim = null; inv = null; save(); render(); toastUndo(t("imp_ok"), snap);
+  }catch(err){ toast(t("imp_bad")); }
 }
 function render(){
   applyTheme();
@@ -1542,7 +1586,7 @@ document.addEventListener("click", e=>{
   else if(a==="setsec"){ setSec = el.dataset.v; render(); }
   else if(a==="rmkid"){ if(S.children.length<2){ toast(t("kid_last")); } else if(confirm(t("kid_remove_confirm", S.filha))){ const nm = S.filha; withUndo(t("kid_removed", nm), removeCurKid); } }
   else if(a==="dismississue"){ dataIssue = null; render(); }
-  else if(a==="restorefile"){ const i = document.createElement("input"); i.type = "file"; i.accept = "application/json"; i.onchange = () => { if(i.files[0]) importFile(i.files[0]); }; i.click(); }
+  else if(a==="restorefile"){ const i = document.createElement("input"); i.type = "file"; i.accept = ".json,.xlsx,application/json"; i.onchange = () => { if(i.files[0]) importFile(i.files[0]); }; i.click(); }
   else if(a==="delcat"){ withUndo(t("rm_done"), ()=>{ S.cats = S.cats.filter(c=>c.id!==el.dataset.id); if(lastCat===el.dataset.id) lastCat=null; }); }
   else if(a==="delex"){ const id=+el.dataset.id; withUndo(t("rm_done"), ()=>{ S.expenses = S.expenses.filter(x=>x.id!==id); }); }
   else if(a==="delgoal"){ withUndo(t("rm_done"), ()=>{ S.goals.splice(+el.dataset.k,1); }); }
