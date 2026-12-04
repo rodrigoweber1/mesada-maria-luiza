@@ -1420,7 +1420,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.15";
+const APP_VERSION = "2026-12-04.16";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1497,7 +1497,7 @@ function setTouchIcon(){
 /* ---------- capa animada ---------- */
 function showCover(){
   const el = document.getElementById("cover");
-  const sub = (S.btnPai || t("dad")) + " & " + kidLabel() + " · " + t("brand_sub");
+  const sub = (S.btnPai || t("dad")) + " & " + kidLabel();
   const letters = "SuperCoins".split("").map((ch,i)=>`<span aria-hidden="true" style="animation-delay:${(1.1+i*0.07).toFixed(2)}s">${ch}</span>`).join("");
   let coins = "";
   for(let i=0;i<16;i++){
@@ -1534,7 +1534,7 @@ function render(){
   document.getElementById("brandMascot").innerHTML = mascot();
   document.getElementById("fav").href = "data:image/svg+xml," + encodeURIComponent(mascot());
   document.getElementById("brandName").textContent = "SuperCoins";
-  document.getElementById("brandSub").textContent = (S.btnPai || t("dad")) + " & " + kidLabel() + " · " + t("brand_sub");
+  document.getElementById("brandSub").textContent = (S.btnPai || t("dad")) + " & " + kidLabel();
   document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
   document.getElementById("who").setAttribute("aria-label", t("who_aria"));
   if(!tabOk(tab)) tab = "inicio";
