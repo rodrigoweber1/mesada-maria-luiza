@@ -144,7 +144,9 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 .cover[hidden]{display:none}
 .cover.out{opacity:0;transform:scale(1.05);pointer-events:none}
 .cover .hero-m{width:min(46vw,190px);position:relative;animation:fly 1.3s cubic-bezier(.2,.9,.25,1) both,bob 3.2s ease-in-out 1.3s infinite}
-.cover .hero-m svg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px #0004)}
+.cover .hero-m{cursor:pointer}
+.cover .hero-m svg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px #0004);transform-origin:50% 90%}
+.cover .spitc{position:absolute;left:83%;top:61%;margin:-10px 0 0 -10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE9A6,var(--gold) 62%);border:2px solid #B98618;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 2px #F6D77E88}
 .cover .cape{transform-box:fill-box;transform-origin:50% 0;animation:flap .8s ease-in-out infinite alternate}
 .cover h1{font-size:clamp(2.4rem,9vw,4rem);font-weight:800;letter-spacing:-.02em;margin-top:14px;position:relative}
 .cover h1 span{display:inline-block;opacity:0;transform:translateY(26px);animation:rise .55s cubic-bezier(.2,.9,.3,1.2) forwards}
@@ -471,6 +473,7 @@ const D = {
  fd_on_toast:["Pasta escolhida. O backup será gravado a cada alteração.","Folder chosen. The backup will be saved after every change.","Carpeta elegida. La copia se guardará tras cada cambio."],
  fd_err:["Não foi possível acessar a pasta.","Couldn't access the folder.","No se pudo acceder a la carpeta."],
  bk_share:["Salvar em…","Save to…","Guardar en…"],
+ cv_sound:["Som do porquinho na abertura","Piggy sound on the cover","Sonido del cerdito en la portada"],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -532,7 +535,7 @@ const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
   mesada:50, save:50, bonusPct:10, bonusCap:10, bonusGifts:true, base:"acc", tae:1.15, initial:0,
-  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], gifts:[], seen:null, years:[], raise:0, cats:[], kidId:"k1", children:[], cur:0, lastBackup:null, cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], gifts:[], seen:null, years:[], raise:0, cats:[], kidId:"k1", children:[], cur:0, lastBackup:null, cover:true, coverSound:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
 const CHILD_KEYS = ["kidId","filha","mesada","save","bonusPct","bonusCap","bonusGifts","base","tae","initial","start","months","goals","withdrawals","expenses","gifts","seen","years","raise","cats","btnFilha","cFilha"];
@@ -684,8 +687,8 @@ function status(){
 function piggy(){
   const cape = colors().filha;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-    <path d="M40 24Q14 12 2 33L11 34L4 46L16 43L19 54L31 42Z" fill="${cape}"/>
-    <path d="M16 43L19 54L31 42Z" fill="#0002"/>
+    <g class="cape"><path d="M40 24Q14 12 2 33L11 34L4 46L16 43L19 54L31 42Z" fill="${cape}"/>
+    <path d="M16 43L19 54L31 42Z" fill="#0002"/></g>
     <rect x="17" y="49" width="8" height="10" rx="3.5" fill="#E3829A"/><rect x="38" y="49" width="8" height="10" rx="3.5" fill="#E3829A"/>
     <ellipse cx="32" cy="38" rx="23" ry="17" fill="#F7B2C2" stroke="#D96E87" stroke-width="2.4"/>
     <path d="M39 24Q40 12 48 14Q51 20 49 27Z" fill="#E3829A" stroke="#D96E87" stroke-width="2" stroke-linejoin="round"/>
@@ -1053,6 +1056,7 @@ function viewAjustes(){
       ${isPai() ? `<label class="f">${t("f_dad")}<input type="text" data-pai="1" value="${esc(S.pai)}" placeholder="${esc(D.dad[LIDX[S.lang]])}" maxlength="20"></label>` : ""}
     </div>
     <label class="f" style="display:flex;gap:10px;align-items:center;margin:0 0 14px"><input type="checkbox" data-cover="1" ${S.cover!==false?"checked":""} style="width:auto;display:inline-block;margin:0"> ${t("cv_set")}</label>
+    <label class="f" style="display:flex;gap:10px;align-items:center;margin:0 0 14px"><input type="checkbox" data-coversound="1" ${S.coverSound!==false?"checked":""} style="width:auto;display:inline-block;margin:0"> ${t("cv_sound")}</label>
     <label class="f" style="display:flex;gap:10px;align-items:center;margin:0 0 14px"><input type="checkbox" data-coverreduce="1" ${S.coverReduce?"checked":""} style="width:auto;display:inline-block;margin:0"> ${t("cv_reduce")}</label>
     <div class="row" style="margin-bottom:14px"><button class="btn ghost small" type="button" data-act="cover">${t("cv_replay")}</button></div>
     <div class="swatches">${sw}</div>
@@ -1524,7 +1528,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.25";
+const APP_VERSION = "2026-12-04.26";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1598,6 +1602,55 @@ function setTouchIcon(){
   }catch(e){}
 }
 
+/* ---------- som do porquinho (sintetizado, sem arquivo) ---------- */
+function oinkTo(ctx, dest, t0){
+  const grunt = (st, dur, f0, f1, amp, fa, fb) => {
+    const o = ctx.createOscillator(); o.type = "sawtooth";
+    o.frequency.setValueAtTime(f0, st); o.frequency.exponentialRampToValueAtTime(f1, st + dur);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 34; lg.gain.value = amp * 0.35; lfo.connect(lg);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(amp, st + 0.025); g.gain.exponentialRampToValueAtTime(0.0001, st + dur); lg.connect(g.gain);
+    [[fa[0], fb[0], 4, 1], [fa[1], fb[1], 6, .7]].forEach(([x0, x1, q, v])=>{
+      const f = ctx.createBiquadFilter(), fg = ctx.createGain(); f.type = "bandpass"; f.Q.value = q; fg.gain.value = v;
+      f.frequency.setValueAtTime(x0, st); f.frequency.linearRampToValueAtTime(x1, st + dur);
+      o.connect(f); f.connect(fg); fg.connect(g);
+    });
+    g.connect(dest); o.start(st); lfo.start(st); o.stop(st + dur + .03); lfo.stop(st + dur + .03);
+  };
+  grunt(t0, .17, 320, 220, .9, [720, 1900], [520, 1500]);
+  grunt(t0 + .17, .24, 200, 120, 1, [520, 1500], [360, 1050]);
+  const len = Math.floor(ctx.sampleRate * .12), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = Math.random()*2 - 1;
+  const n = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain(); n.buffer = buf; nf.type = "bandpass"; nf.frequency.value = 2400; nf.Q.value = 1;
+  ng.gain.setValueAtTime(0.0001, t0 + .4); ng.gain.exponentialRampToValueAtTime(.28, t0 + .43); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + .52);
+  n.connect(nf); nf.connect(ng); ng.connect(dest); n.start(t0 + .4);
+}
+let AC = null, oinked = false, closing = false;
+async function oink(){
+  if(S.coverSound === false) return false;
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if(AC.state !== "running") await Promise.race([AC.resume(), new Promise(r=>setTimeout(r, 150))]);
+    if(AC.state !== "running") return false;
+    const m = AC.createGain(); m.gain.value = 1.5; m.connect(AC.destination); oinkTo(AC, m, AC.currentTime + .02); return true;
+  }catch(e){ return false; }
+}
+function spit(){
+  const hm = document.querySelector("#cover .hero-m");
+  if(!hm || (S.coverReduce && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  hm.firstElementChild.animate([{transform:"none"},{transform:"scale(1.1,.92) rotate(-4deg)"},{transform:"scale(.97,1.04)"},{transform:"none"}], {duration:480});
+  for(let i=0;i<14;i++){
+    const c = document.createElement("i"); c.className = "spitc"; const sz = 16 + Math.random()*10; c.style.width = c.style.height = sz + "px"; hm.appendChild(c);
+    const dx = 30 + Math.random()*150, up = 50 + Math.random()*100, fall = 300 + Math.random()*220, rot = (Math.random()*2-1)*720;
+    c.animate([
+      {transform:"translate(0,0) scale(.4)", opacity:0, offset:0, easing:"cubic-bezier(.2,.7,.4,1)"},
+      {transform:"translate(0,0) scale(.4)", opacity:1, offset:.03, easing:"cubic-bezier(.2,.7,.4,1)"},
+      {transform:`translate(${dx*.55}px,${-up}px) rotate(${rot*.5}deg) scale(1)`, opacity:1, offset:.4, easing:"cubic-bezier(.5,0,.9,.6)"},
+      {transform:`translate(${dx}px,${fall}px) rotate(${rot}deg) scale(1)`, opacity:1}
+    ], {duration:1300 + Math.random()*500, delay:i*45, fill:"backwards"}).onfinish = () => c.remove();
+  }
+}
+async function pigSpeak(){ spit(); const ok = await oink(); if(ok) oinked = true; return ok; }
+
 /* ---------- capa animada ---------- */
 function showCover(){
   const el = document.getElementById("cover");
@@ -1610,10 +1663,15 @@ function showCover(){
   el.innerHTML = `${coins}<div class="hero-m">${mascot()}</div><h1 aria-label="SuperPiggy">${letters}</h1><button class="btn-enter" type="button">${t("cv_enter")}</button>`;
   el.classList.toggle("force", !S.coverReduce);
   el.classList.remove("out"); el.hidden = false;
+  oinked = false; closing = false;
+  el.querySelector(".hero-m").addEventListener("click", ev=>{ ev.stopPropagation(); pigSpeak(); });
+  setTimeout(()=>{ if(!el.hidden && !closing) pigSpeak(); }, 1350);
   el.querySelector(".btn-enter").focus();
 }
 function closeCover(){
-  const el = document.getElementById("cover"); if(el.hidden) return;
+  const el = document.getElementById("cover"); if(el.hidden || closing) return;
+  closing = true;
+  if(!oinked && S.coverSound !== false){ pigSpeak(); setTimeout(()=>{ closing = false; closeCover(); closing = true; }, 750); oinked = true; return; }
   el.classList.add("out");
   try{ sessionStorage.setItem("sp-cover","1"); }catch(e){}
   setTimeout(()=>{ el.hidden = true; }, 600);
@@ -1786,6 +1844,7 @@ document.addEventListener("click", e=>{
 });
 document.addEventListener("change", e=>{
   const d = e.target.dataset || {};
+  if("coversound" in d){ S.coverSound = e.target.checked; save(); return; }
   if("coverreduce" in d){ S.coverReduce = e.target.checked; save(); return; }
   if("cover" in d){ S.cover = e.target.checked; save(); return; }
   if(d.btn){ S[d.btn] = e.target.value.trim().slice(0,14); save(); render(); return; }
