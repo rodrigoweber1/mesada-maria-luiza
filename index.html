@@ -440,6 +440,11 @@ const D = {
  fam_months:["{0} de 12 meses confirmados","{0} of 12 months confirmed","{0} de 12 meses confirmados"],
  fam_goal:["Próximo sonho: {0} · {1}%","Next dream: {0} · {1}%","Próximo sueño: {0} · {1}%"], fam_nogoal:["Sem sonhos pendentes","No pending dreams","Sin sueños pendientes"],
  fam_open:["Abrir {0}","Open {0}","Abrir {0}"], fam_plan12:["Plano de 12 meses","12-month plan","Plan de 12 meses"],
+ bk_xlsx:["Exportar para Excel","Export to Excel","Exportar a Excel"],
+ bk_xlsx_h:["O arquivo Excel (.xlsx) serve para consultar, imprimir e compartilhar. Para restaurar o app, use «Exportar dados» (.json).","The Excel file (.xlsx) is for viewing, printing and sharing. To restore the app, use “Export data” (.json).","El archivo Excel (.xlsx) sirve para consultar, imprimir y compartir. Para restaurar la app, usa «Exportar datos» (.json)."],
+ xl_summary:["Resumo","Summary","Resumen"], xl_name:["Nome","Name","Nombre"], xl_now:["Saldo agora","Balance now","Saldo ahora"], xl_fc:["Previsão em 12 meses","12-month forecast","Previsión en 12 meses"],
+ xl_confirmed:["Meses confirmados","Months confirmed","Meses confirmados"], xl_exp:["Gastos","Spending","Gastos"], xl_wd:["Retiradas","Withdrawals","Retiros"],
+ xl_cat:["Categoria","Category","Categoría"], xl_desc:["Descrição","Description","Descripción"], xl_amount:["Valor (€)","Amount (€)","Importe (€)"], xl_dream:["Sonho","Dream","Sueño"],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -974,7 +979,8 @@ function viewAjustes(){
     <button class="btn ghost small" data-act="checkupd">${t("upd_check")}</button></div>
   <div class="card stack"><h3>${t("bk_h")}</h3>
     <p class="sub">${t("bk_p")}</p>
-    <div class="row"><button class="btn ghost" data-act="export">${t("bk_exp")}</button>
+    <p class="sub">${t("bk_xlsx_h")}</p>
+    <div class="row"><button class="btn" data-act="exportxlsx">${t("bk_xlsx")}</button><button class="btn ghost" data-act="export">${t("bk_exp")}</button>
     <label class="btn">${t("bk_imp")}<input type="file" id="imp" accept="application/json" hidden></label>
     <button class="btn ghost" data-act="wipe" style="margin-left:auto;color:var(--red)">${t("bk_wipe")}</button></div></div>`;
   const kidsCard = `<div class="card stack"><h3>${t("kids_h")}</h3><p class="sub">${t("kids_p")}</p>
@@ -998,6 +1004,75 @@ function viewAjustes(){
   </form>
   <div class="card stack"><h3>${t("ny_of", esc(S.filha))}</h3><p class="sub">${t("ny_set_p")}</p>
     <button class="btn" data-act="newyear">${t("ny_btn")}</button></div>`;
+}
+
+/* ---------- exportar para Excel (.xlsx, sem bibliotecas) ---------- */
+const CRC_T = (()=>{ const t = []; for(let n=0;n<256;n++){ let c = n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320 ^ (c>>>1) : c>>>1; t[n] = c>>>0; } return t; })();
+const crc32 = b => { let c = -1; for(let i=0;i<b.length;i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c>>>8); return (c ^ -1)>>>0; };
+function zipStore(files){
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  files.forEach(f=>{
+    const nm = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data), sz = data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true); lh.setUint16(10,0,true); lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true); lh.setUint16(26,nm.length,true); lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer), nm, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true); ch.setUint16(12,0,true); ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,sz,true); ch.setUint32(24,sz,true); ch.setUint16(28,nm.length,true); ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer), nm); offset += 30 + nm.length + sz;
+  });
+  const cd = central.reduce((a,p)=>a+p.length,0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true); end.setUint32(12,cd,true); end.setUint32(16,offset,true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+const xe = x => String(x).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const colL = i => String.fromCharCode(65+i);
+function sheetXml(rows, widths){
+  const cols = `<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols>`;
+  const body = rows.map((row,r)=>`<row r="${r+1}">${row.map((v,c)=>{
+    if(v===null || v===undefined || v==="") return "";
+    const ref = colL(c)+(r+1), st = v && v.h ? ' s="1"' : "", val = v && v.h ? v.h : v;
+    return typeof val === "number" ? `<c r="${ref}" s="2"><v>${Math.round(val*100)/100}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(val)}</t></is></c>`;
+  }).join("")}</row>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${body}</sheetData></worksheet>`;
+}
+function exportXlsx(){
+  syncKid();
+  const H = x => ({h:x}), mlabel = (rec,i) => { const [y,m] = rec.start.split("-").map(Number); return cap(new Date(y,m-1+i,1).toLocaleDateString(loc(),{month:"long",year:"numeric"})); };
+  const catNm = (rec,id) => ["snacks","fun","gifts","stuff","other"].includes(id) ? t("cat_"+id) : ((rec.cats||[]).find(c=>c.id===id)||{name:t("cat_other")}).name;
+  const used = new Set([t("xl_summary")]), sheets = [];
+  const summary = [[H(t("xl_name")),H(t("xl_now")),H(t("xl_fc")),H(t("th_saved")),H(t("th_bonus")),H(t("th_int")),H(t("xl_confirmed"))]];
+  S.children.forEach(c=>{
+    const rec = kidRec(c.kidId), cc = calc(rec);
+    let last = -1; cc.rows.forEach(r=>{ if(r.done) last = r.i; });
+    const nx = last + 1, now = nx < 12 ? cc.rows[nx].open : cc.rows[last].bal;
+    summary.push([rec.filha, now, cc.final, cc.tot.saved, cc.tot.bonus, cc.tot.interest, cc.rows.filter(r=>r.done).length]);
+    let nm = rec.filha.replace(/[\[\]:*?\/\\]/g," ").trim().slice(0,28) || "Filho", base = nm, n = 2;
+    while(used.has(nm)) nm = base.slice(0,26) + " " + (n++);
+    used.add(nm);
+    const rows = [[H(t("th_month")),H(t("th_allow")),H(t("th_saved")),H(t("th_spent")),H(t("th_int")),H(t("th_bonus")),H(t("th_wd")),H(t("th_bal")),H(t("deposited"))]];
+    cc.rows.forEach(r=>rows.push([mlabel(rec,r.i), r.received, r.saved, r.spent, r.interest, r.bonus, r.withdrawn, r.bal, r.done ? "✓" : ""]));
+    rows.push([H(t("total")), cc.tot.received, cc.tot.saved, cc.tot.spent, cc.tot.interest, cc.tot.bonus, cc.tot.withdrawn, cc.final, ""]);
+    rows.push([]); rows.push([H(t("xl_exp"))]);
+    rows.push([H(t("th_month")),H(t("xl_cat")),H(t("xl_desc")),H(t("xl_amount"))]);
+    (rec.expenses||[]).slice().sort((a,b)=>a.i-b.i).forEach(e=>rows.push([mlabel(rec,e.i), catNm(rec,e.cat), e.note||"", e.amount]));
+    rows.push([]); rows.push([H(t("xl_wd"))]);
+    rows.push([H(t("th_month")),H(t("xl_dream")),H(t("xl_desc")),H(t("xl_amount"))]);
+    (rec.withdrawals||[]).slice().sort((a,b)=>a.i-b.i).forEach(w=>{ const g = (rec.goals||[]).find(x=>x.id===w.goal); rows.push([mlabel(rec,w.i), g ? g.name : "", w.note||"", w.amount]); });
+    sheets.push({name:nm, xml:sheetXml(rows,[20,16,16,16,16,16,16,16,14])});
+  });
+  sheets.unshift({name:t("xl_summary"), xml:sheetXml(summary,[22,16,22,16,16,16,18])});
+  const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"', HD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files = [
+    {name:"[Content_Types].xml", text:HD+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")+'</Types>'},
+    {name:"_rels/.rels", text:HD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:"xl/workbook.xml", text:HD+`<workbook ${NS} ${R}><sheets>${sheets.map((sh,i)=>`<sheet name="${xe(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
+    {name:"xl/_rels/workbook.xml.rels", text:HD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")+`<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:"xl/styles.xml", text:HD+`<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`, text:sh.xml}))
+  ];
+  return zipStore(files);
 }
 
 /* ---------- visão geral da família ---------- */
@@ -1245,7 +1320,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.11";
+const APP_VERSION = "2026-12-04.12";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1479,6 +1554,11 @@ document.addEventListener("click", e=>{
   }
   else if(a==="print"){ window.print(); }
   else if(a==="resetmonths"){ if(confirm(t("confirm_reset"))){ withUndo(t("rs_done"), ()=>{ Object.keys(S.months).forEach(k=>{ S.months[k]={done:S.months[k].done}; }); }); } }
+  else if(a==="exportxlsx"){
+    const b = exportXlsx(), l = document.createElement("a"), d = new Date();
+    l.href = URL.createObjectURL(b); l.download = "supercoins-" + d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0") + ".xlsx"; l.click(); setTimeout(()=>URL.revokeObjectURL(l.href), 2000);
+    toast(t("bk_saved"));
+  }
   else if(a==="export"){
     const b = new Blob([JSON.stringify(S,null,2)],{type:"application/json"}), l = document.createElement("a");
     S.lastBackup = new Date().toISOString(); save(); toast(t("bk_saved")); l.href = URL.createObjectURL(b); l.download = "supercoins-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
