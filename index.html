@@ -446,6 +446,17 @@ const D = {
  xl_confirmed:["Meses confirmados","Months confirmed","Meses confirmados"], xl_exp:["Gastos","Spending","Gastos"], xl_wd:["Retiradas","Withdrawals","Retiros"],
  xl_cat:["Categoria","Category","Categoría"], xl_desc:["Descrição","Description","Descripción"], xl_amount:["Valor (€)","Amount (€)","Importe (€)"], xl_dream:["Sonho","Dream","Sueño"],
  imp_noxl:["Esta planilha não tem o backup do SuperCoins. Use um arquivo gerado por «Exportar para Excel» (versão mais recente) ou o .json.","This spreadsheet has no SuperCoins backup. Use a file made by “Export to Excel” (latest version) or the .json.","Esta hoja no tiene la copia de SuperCoins. Usa un archivo hecho con «Exportar a Excel» (última versión) o el .json."],
+ th_gift:["Presentes","Gifts","Regalos"],
+ gf_h:["Presentes e outros recebimentos","Gifts and other money received","Regalos y otros ingresos"],
+ gf_p:["Dinheiro que não é mesada, como o presente de um avô ou uma tia. Quando vai para o cofre, rende juros como a poupança.","Money that isn't allowance, like a gift from a grandparent or aunt. When it goes into the piggy bank, it earns interest like savings.","Dinero que no es paga, como el regalo de un abuelo o una tía. Si va a la hucha, gana intereses como el ahorro."],
+ gf_from_ph:["De quem? (ex.: Vovó)","From whom? (e.g. Grandma)","¿De quién? (p. ej.: Abuela)"], gf_amt_ph:["Valor (€)","Amount (€)","Importe (€)"],
+ gf_vault:["Guardar no cofre","Put in the piggy bank","Guardar en la hucha"], gf_add:["Adicionar","Add","Añadir"], gf_added:["Presente adicionado","Gift added","Regalo añadido"],
+ gf_default:["Presente","Gift","Regalo"], gf_spend:["para gastar","to spend","para gastar"], gf_in_vault:["guardado no cofre","in the piggy bank","en la hucha"],
+ gf_none:["Nenhum presente registrado ainda.","No gifts recorded yet.","Aún no hay regalos."], gf_month_aria:["Mês do presente","Gift month","Mes del regalo"],
+ gf_sim_h:["E se ela ganhar um presente?","What if she gets a gift?","¿Y si recibe un regalo?"],
+ gf_sim_p:["Veja quanto um presente de outro parente vira no fim do ano se for para o cofre. É só uma simulação.","See what a gift from another relative becomes by the end of the year if it goes in the piggy bank. It's only a simulation.","Mira en qué se convierte un regalo de otro familiar al final del año si va a la hucha. Es solo una simulación."],
+ gf_sim_total:["Saldo final com o presente","Final balance with the gift","Saldo final con el regalo"], gf_sim_diff:["A mais no fim do ano","Extra at year end","De más al final del año"],
+ gf_sim_grow:["Rendimento sobre o presente","Growth on the gift","Rendimiento sobre el regalo"],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -507,10 +518,10 @@ const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
   mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
-  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], kidId:"k1", children:[], cur:0, lastBackup:null, cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], gifts:[], seen:null, years:[], raise:0, cats:[], kidId:"k1", children:[], cur:0, lastBackup:null, cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
-const CHILD_KEYS = ["kidId","filha","mesada","save","bonusPct","bonusCap","base","tae","initial","start","months","goals","withdrawals","expenses","seen","years","raise","cats","btnFilha","cFilha"];
+const CHILD_KEYS = ["kidId","filha","mesada","save","bonusPct","bonusCap","base","tae","initial","start","months","goals","withdrawals","expenses","gifts","seen","years","raise","cats","btnFilha","cFilha"];
 const pickKid = o => { const r = {}; CHILD_KEYS.forEach(k=>{ r[k] = structuredClone(o[k]); }); return r; };
 function normalize(o){
   const s = Object.assign(structuredClone(DEFAULTS), o);
@@ -564,12 +575,12 @@ function applyTheme(){
 }
 
 /* ---------- cálculo (espelha a planilha Excel) ---------- */
-function calc(s, forceSaved){
+function calc(s, forceSaved, extra){
   const r = Math.pow(1 + s.tae/100, 1/12) - 1;
   let bal = s.initial, cum = s.initial;
   const rows = [];
-  let tot = {received:0, saved:0, spent:0, interest:0, bonus:0, withdrawn:0};
-  const wd = s.withdrawals || [];
+  let tot = {received:0, saved:0, spent:0, interest:0, bonus:0, withdrawn:0, gifts:0};
+  const wd = s.withdrawals || [], gf = (s.gifts || []).concat(extra || []);
   for(let i=0;i<12;i++){
     const o = (forceSaved==null && s.months[i]) || {};
     const received = o.received ?? s.mesada;
@@ -580,12 +591,16 @@ function calc(s, forceSaved){
     const open = Math.max(0, bal - wreq), withdrawn = bal - open;
     bal = open;
     /* a mesada entra no início do mês e rende juros desde o 1.º dia; o bônus é pago no fim do mês */
-    const interest = (bal + saved) * r;
-    const base = s.base==="month" ? saved : bal + interest + saved;
+    /* presentes e outros recebimentos: os que vão para o cofre rendem juros como a poupança */
+    const gv = gf.filter(g=>g.i===i && g.vault!==false).reduce((a,g)=>a+g.amount,0), gx = gf.filter(g=>g.i===i && g.vault===false).reduce((a,g)=>a+g.amount,0);
+    const dep = saved + gv;
+    const interest = (bal + dep) * r;
+    const base = s.base==="month" ? saved : bal + interest + dep;
     const bonus = Math.min(s.bonusCap, s.bonusPct/100 * base);
-    bal = bal + interest + saved + bonus;
-    cum = Math.max(0, cum - withdrawn) + saved;
-    rows.push({i, received, saved, spent, interest, base, bonus, bal, cum, open, withdrawn, done:!!(s.months[i] && s.months[i].done)});
+    bal = bal + interest + dep + bonus;
+    cum = Math.max(0, cum - withdrawn) + dep;
+    rows.push({i, received, saved, spent, interest, base, bonus, bal, cum, open, withdrawn, gift:gv+gx, giftV:gv, done:!!(s.months[i] && s.months[i].done)});
+    tot.gifts += gv + gx;
     tot.received+=received; tot.saved+=saved; tot.spent+=spent; tot.interest+=interest; tot.bonus+=bonus; tot.withdrawn+=withdrawn;
   }
   return {rows, tot, final:bal};
@@ -638,7 +653,7 @@ function status(){
   const c = calc(S);
   let last = -1; c.rows.forEach(r=>{ if(r.done) last = r.i; });
   const nx = last + 1;
-  const now = nx < 12 ? c.rows[nx].open : c.rows[last].bal;
+  const now = nx < 12 ? c.rows[nx].open + c.rows[nx].giftV : c.rows[last].bal;
   const done = c.rows.filter(r=>r.done);
   return {c, last, now,
     bonusSoFar: done.reduce((a,r)=>a+r.bonus,0),
@@ -797,9 +812,10 @@ function viewMeses(){
       <div class="mc-grid">
         <div><small>${t("th_allow")}</small>${rec}</div><div><small>${t("th_saved")}</small>${sav}</div><div><small>${t("th_spent")}</small><b>${money(r.spent)}</b></div>
         <div><small>${t("th_int")}</small><b>${money(r.interest)}</b></div><div><small>${t("th_bonus")}</small><b class="bonus">${money(r.bonus)}</b></div><div><small>${t("th_wd")}</small><b>${wdTxt(r.withdrawn)}</b></div>
+        ${r.gift>0?`<div><small>${t("th_gift")}</small><b>${money(r.gift)}</b></div>`:""}
       </div></div>`);
     return `<tr class="${r.done?"done":""} ${r.i===ci?"now":""}">
-      <td><b>${monthLong(r.i)}</b></td><td>${rec}</td><td>${sav}</td><td>${money(r.spent)}</td>
+      <td><b>${monthLong(r.i)}</b></td><td>${rec}</td><td>${r.gift>0?money(r.gift):"—"}</td><td>${sav}</td><td>${money(r.spent)}</td>
       <td>${money(r.interest)}</td><td class="bonus">${money(r.bonus)}</td><td>${wdTxt(r.withdrawn)}</td><td><b>${money(r.bal)}</b></td><td>${st}</td></tr>`;
   }).join("");
   cards.push(`<div class="mcard total">
@@ -808,17 +824,34 @@ function viewMeses(){
       <div class="mc-grid">
         <div><small>${t("th_allow")}</small><b>${money(c.tot.received)}</b></div><div><small>${t("th_saved")}</small><b>${money(c.tot.saved)}</b></div><div><small>${t("th_spent")}</small><b>${money(c.tot.spent)}</b></div>
         <div><small>${t("th_int")}</small><b>${money(c.tot.interest)}</b></div><div><small>${t("th_bonus")}</small><b class="bonus">${money(c.tot.bonus)}</b></div><div><small>${t("th_wd")}</small><b>${wdTxt(c.tot.withdrawn)}</b></div>
+        ${c.tot.gifts>0?`<div><small>${t("th_gift")}</small><b>${money(c.tot.gifts)}</b></div>`:""}
       </div></div>`);
   return `
   <div class="sectionhead"><div><h2>${t("months_h")}</h2><p>${pai?t("months_p_dad"):t("months_p_kid")}</p></div>
     <div class="row noprint">${pai?`<button class="btn ghost small" data-act="resetmonths">${t("reset_months")}</button>`:""}<button class="btn small" data-act="print">${t("print")}</button></div></div>
   <div class="card"><div class="tablewrap only-desk"><table>
-    <thead><tr><th>${t("th_month")}</th><th>${t("th_allow")}</th><th>${t("th_saved")}</th><th>${t("th_spent")}</th><th>${t("th_int")}</th><th>${t("th_bonus")}</th><th>${t("th_wd")}</th><th>${t("th_bal")}</th><th></th></tr></thead>
+    <thead><tr><th>${t("th_month")}</th><th>${t("th_allow")}</th><th>${t("th_gift")}</th><th>${t("th_saved")}</th><th>${t("th_spent")}</th><th>${t("th_int")}</th><th>${t("th_bonus")}</th><th>${t("th_wd")}</th><th>${t("th_bal")}</th><th></th></tr></thead>
     <tbody>${rows}</tbody>
-    <tfoot><tr><td>${t("total")}</td><td>${money(c.tot.received)}</td><td>${money(c.tot.saved)}</td><td>${money(c.tot.spent)}</td><td>${money(c.tot.interest)}</td><td>${money(c.tot.bonus)}</td><td>${wdTxt(c.tot.withdrawn)}</td><td>${money(c.final)}</td><td></td></tr></tfoot>
+    <tfoot><tr><td>${t("total")}</td><td>${money(c.tot.received)}</td><td>${money(c.tot.gifts)}</td><td>${money(c.tot.saved)}</td><td>${money(c.tot.spent)}</td><td>${money(c.tot.interest)}</td><td>${money(c.tot.bonus)}</td><td>${wdTxt(c.tot.withdrawn)}</td><td>${money(c.final)}</td><td></td></tr></tfoot>
   </table></div>
   <div class="only-mob">${cards.join("")}</div>
-  <p class="sub" style="margin:12px 0 0">${t("months_note")}</p></div>`;
+  <p class="sub" style="margin:12px 0 0">${t("months_note")}</p></div>
+  ${giftsCard(ci)}`;
+}
+function giftsCard(ci){
+  const gifts = (S.gifts||[]).slice().sort((a,b)=>a.i-b.i);
+  const sel = Math.max(0, Math.min(11, ci));
+  const list = gifts.map(g=>`<div class="goal"><div><h4>${g.from ? esc(g.from) : t("gf_default")}${g.note?" · "+esc(g.note):""}</h4><div class="when">${monthLong(g.i)} · ${g.vault===false ? t("gf_spend") : t("gf_in_vault")}</div></div>
+    <div class="price">+${money(g.amount)}<br><button class="x" data-act="delgift" data-id="${g.id}">${t("remove")}</button></div></div>`).join("");
+  return `<div class="card stack"><h3>${t("gf_h")}</h3><p class="sub">${t("gf_p")}</p>
+    <form class="addgoal" id="gfForm" style="margin-top:0">
+      <select id="gMonth" aria-label="${esc(t("gf_month_aria"))}">${calc(S).rows.map(r=>`<option value="${r.i}" ${r.i===sel?"selected":""}>${monthLong(r.i)}</option>`).join("")}</select>
+      <input type="text" id="gFrom" placeholder="${esc(t("gf_from_ph"))}" maxlength="30" aria-label="${esc(t("gf_from_ph"))}">
+      <input type="number" id="gAmt" min="0.01" step="0.01" placeholder="${esc(t("gf_amt_ph"))}" required aria-label="${esc(t("gf_amt_ph"))}">
+      <label class="f" style="display:flex;gap:8px;align-items:center;margin:0;flex:1 1 170px"><input type="checkbox" id="gVault" checked style="width:auto;margin:0"> ${t("gf_vault")}</label>
+      <button class="btn coral" type="submit">${t("gf_add")}</button>
+    </form>
+    <div style="margin-top:8px">${list || `<div class="empty">${t("gf_none")}</div>`}</div></div>`;
 }
 
 function viewSonhos(){
@@ -905,9 +938,28 @@ function viewSimulador(){
     <input type="range" id="simR" min="0" max="${max}" step="1" value="${sim}">
     <div class="simout" id="simOut">${simOut(a,b)}</div>
   </div>
+  ${simGiftCard()}
   <div class="card stack"><h3>${t("sim_more_h")}</h3><p class="sub">${t("sim_more_p")}</p>
     ${results.map(r=>`<div class="hbar"><span>${money0(r.v)}</span><div class="bar"><i style="width:${r.f/top*100}%"></i></div><b>${money(r.f)}</b></div>`).join("")}
   </div>`;
+}
+let simGift = {amount:50, i:null, vault:true};
+function simGiftOut(){
+  const i = simGift.i ?? Math.max(0, Math.min(11, currentIdx())), amt = Math.max(0, simGift.amount||0);
+  const base = calc(S, sim==null?S.save:sim), withG = calc(S, sim==null?S.save:sim, [{i, amount:amt, vault:true}]);
+  const diff = withG.final - base.final;
+  return `<div class="pill teal"><b>${money(withG.final)}</b><span>${t("gf_sim_total")}</span></div>
+    <div class="pill gold"><b>+${money(diff)}</b><span>${t("gf_sim_diff")}</span></div>
+    <div class="pill coral"><b>${diff-amt>=0.005?"+"+money(diff-amt):"—"}</b><span>${t("gf_sim_grow")}</span></div>`;
+}
+function simGiftCard(){
+  const sel = simGift.i ?? Math.max(0, Math.min(11, currentIdx()));
+  return `<div class="card stack"><h3>${t("gf_sim_h")}</h3><p class="sub">${t("gf_sim_p")}</p>
+    <div class="addgoal" style="margin-top:0">
+      <select id="sgMonth" aria-label="${esc(t("gf_month_aria"))}">${calc(S).rows.map(r=>`<option value="${r.i}" ${r.i===sel?"selected":""}>${monthLong(r.i)}</option>`).join("")}</select>
+      <input type="number" id="sgAmt" min="0" step="1" value="${simGift.amount}" aria-label="${esc(t("gf_amt_ph"))}">
+    </div>
+    <div class="simout" id="sgOut" style="margin-top:14px">${simGiftOut()}</div></div>`;
 }
 function simOut(a,b){
   const lost = b.final - a.final;
@@ -1047,21 +1099,24 @@ function exportXlsx(){
   S.children.forEach(c=>{
     const rec = kidRec(c.kidId), cc = calc(rec);
     let last = -1; cc.rows.forEach(r=>{ if(r.done) last = r.i; });
-    const nx = last + 1, now = nx < 12 ? cc.rows[nx].open : cc.rows[last].bal;
+    const nx = last + 1, now = nx < 12 ? cc.rows[nx].open + cc.rows[nx].giftV : cc.rows[last].bal;
     summary.push([rec.filha, now, cc.final, cc.tot.saved, cc.tot.bonus, cc.tot.interest, cc.rows.filter(r=>r.done).length]);
     let nm = rec.filha.replace(/[\[\]:*?\/\\]/g," ").trim().slice(0,28) || "Filho", base = nm, n = 2;
     while(used.has(nm)) nm = base.slice(0,26) + " " + (n++);
     used.add(nm);
-    const rows = [[H(t("th_month")),H(t("th_allow")),H(t("th_saved")),H(t("th_spent")),H(t("th_int")),H(t("th_bonus")),H(t("th_wd")),H(t("th_bal")),H(t("deposited"))]];
-    cc.rows.forEach(r=>rows.push([mlabel(rec,r.i), r.received, r.saved, r.spent, r.interest, r.bonus, r.withdrawn, r.bal, r.done ? "✓" : ""]));
-    rows.push([H(t("total")), cc.tot.received, cc.tot.saved, cc.tot.spent, cc.tot.interest, cc.tot.bonus, cc.tot.withdrawn, cc.final, ""]);
+    const rows = [[H(t("th_month")),H(t("th_allow")),H(t("th_gift")),H(t("th_saved")),H(t("th_spent")),H(t("th_int")),H(t("th_bonus")),H(t("th_wd")),H(t("th_bal")),H(t("deposited"))]];
+    cc.rows.forEach(r=>rows.push([mlabel(rec,r.i), r.received, r.gift, r.saved, r.spent, r.interest, r.bonus, r.withdrawn, r.bal, r.done ? "✓" : ""]));
+    rows.push([H(t("total")), cc.tot.received, cc.tot.gifts, cc.tot.saved, cc.tot.spent, cc.tot.interest, cc.tot.bonus, cc.tot.withdrawn, cc.final, ""]);
     rows.push([]); rows.push([H(t("xl_exp"))]);
     rows.push([H(t("th_month")),H(t("xl_cat")),H(t("xl_desc")),H(t("xl_amount"))]);
     (rec.expenses||[]).slice().sort((a,b)=>a.i-b.i).forEach(e=>rows.push([mlabel(rec,e.i), catNm(rec,e.cat), e.note||"", e.amount]));
     rows.push([]); rows.push([H(t("xl_wd"))]);
     rows.push([H(t("th_month")),H(t("xl_dream")),H(t("xl_desc")),H(t("xl_amount"))]);
     (rec.withdrawals||[]).slice().sort((a,b)=>a.i-b.i).forEach(w=>{ const g = (rec.goals||[]).find(x=>x.id===w.goal); rows.push([mlabel(rec,w.i), g ? g.name : "", w.note||"", w.amount]); });
-    sheets.push({name:nm, xml:sheetXml(rows,[20,16,16,16,16,16,16,16,14])});
+    rows.push([]); rows.push([H(t("gf_h"))]);
+    rows.push([H(t("th_month")),H(t("xl_name")),H(t("xl_desc")),H(t("xl_amount"))]);
+    (rec.gifts||[]).slice().sort((a,b)=>a.i-b.i).forEach(g=>rows.push([mlabel(rec,g.i), g.from||"", g.vault===false ? t("gf_spend") : t("gf_in_vault"), g.amount]));
+    sheets.push({name:nm, xml:sheetXml(rows,[20,16,16,16,16,16,16,16,16,14])});
   });
   sheets.unshift({name:t("xl_summary"), xml:sheetXml(summary,[22,16,22,16,16,16,18])});
   const json = JSON.stringify(S), chunks = ["SuperCoins backup v1"];
@@ -1120,7 +1175,7 @@ function viewFamilia(){
   const data = S.children.map((c,i)=>{
     const rec = kidRec(c.kidId), cc = calc(rec);
     let last = -1; cc.rows.forEach(r=>{ if(r.done) last = r.i; });
-    const nx = last + 1, now = nx < 12 ? cc.rows[nx].open : cc.rows[last].bal;
+    const nx = last + 1, now = nx < 12 ? cc.rows[nx].open + cc.rows[nx].giftV : cc.rows[last].bal;
     const bought = id => (rec.withdrawals||[]).some(w=>w.goal===id);
     const goal = (rec.goals||[]).filter(g=>!bought(g.id)).sort((a,b)=>a.price-b.price)[0];
     return {i, rec, cc, now, doneN:cc.rows.filter(r=>r.done).length, goal, color: colF || rec.cFilha};
@@ -1241,7 +1296,7 @@ function startNewYear(){
   S.initial = Math.round(c.final*100)/100;
   const [y,m] = S.start.split("-").map(Number), d = new Date(y, m-1+12, 1);
   S.start = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
-  S.months = {}; S.withdrawals = []; S.expenses = []; sim = null; spMonth = null;
+  S.months = {}; S.withdrawals = []; S.expenses = []; S.gifts = []; sim = null; spMonth = null;
   save(); tab = "inicio"; render(); toastUndo(t("ny_done", rangeLabel(S.start)), snap);
 }
 function viewHistory(){
@@ -1358,7 +1413,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.13";
+const APP_VERSION = "2026-12-04.14";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1499,6 +1554,16 @@ function bind(){
     document.getElementById("simV").textContent = money(sim);
     document.getElementById("simOut").innerHTML = simOut(calc(S,sim), calc(S,S.mesada));
   });
+  const sga = document.getElementById("sgAmt"), sgm = document.getElementById("sgMonth");
+  if(sga) sga.addEventListener("input", e=>{ simGift.amount = Math.max(0, parseFloat(e.target.value) || 0); document.getElementById("sgOut").innerHTML = simGiftOut(); });
+  if(sgm) sgm.addEventListener("change", e=>{ simGift.i = +e.target.value; document.getElementById("sgOut").innerHTML = simGiftOut(); });
+  const gff = document.getElementById("gfForm");
+  if(gff) gff.addEventListener("submit", e=>{
+    e.preventDefault();
+    const amt = parseFloat(document.getElementById("gAmt").value); if(!(amt>0)) return;
+    S.gifts.push({id:newId(), i:+document.getElementById("gMonth").value, amount:amt, from:document.getElementById("gFrom").value.trim(), vault:document.getElementById("gVault").checked});
+    save(); render(); toast(t("gf_added"));
+  });
   const gf = document.getElementById("goalForm");
   if(gf) gf.addEventListener("submit", e=>{
     e.preventDefault();
@@ -1587,6 +1652,7 @@ document.addEventListener("click", e=>{
   else if(a==="rmkid"){ if(S.children.length<2){ toast(t("kid_last")); } else if(confirm(t("kid_remove_confirm", S.filha))){ const nm = S.filha; withUndo(t("kid_removed", nm), removeCurKid); } }
   else if(a==="dismississue"){ dataIssue = null; render(); }
   else if(a==="restorefile"){ const i = document.createElement("input"); i.type = "file"; i.accept = ".json,.xlsx,application/json"; i.onchange = () => { if(i.files[0]) importFile(i.files[0]); }; i.click(); }
+  else if(a==="delgift"){ const id=+el.dataset.id; withUndo(t("rm_done"), ()=>{ S.gifts = S.gifts.filter(g=>g.id!==id); }); }
   else if(a==="delcat"){ withUndo(t("rm_done"), ()=>{ S.cats = S.cats.filter(c=>c.id!==el.dataset.id); if(lastCat===el.dataset.id) lastCat=null; }); }
   else if(a==="delex"){ const id=+el.dataset.id; withUndo(t("rm_done"), ()=>{ S.expenses = S.expenses.filter(x=>x.id!==id); }); }
   else if(a==="delgoal"){ withUndo(t("rm_done"), ()=>{ S.goals.splice(+el.dataset.k,1); }); }
