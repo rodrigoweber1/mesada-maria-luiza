@@ -27,7 +27,9 @@ button,input,select{font:inherit;color:inherit}
 header.top{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem}
-#brandMascot svg{width:42px;height:42px;display:block}
+#brandMascot svg{width:42px;height:42px;display:block;transform-origin:50% 90%}
+#brandMascot{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+#spitLayer{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
 .badge .mc svg{width:100%;height:100%;display:block}
 .badge .mc{width:50px;height:50px;flex:none}
 .badge.off .mc{filter:grayscale(1)}
@@ -146,7 +148,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 .cover .hero-m{width:min(46vw,190px);position:relative;animation:fly 1.3s cubic-bezier(.2,.9,.25,1) both,bob 3.2s ease-in-out 1.3s infinite}
 .cover .hero-m{cursor:pointer}
 .cover .hero-m svg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px #0004);transform-origin:50% 90%}
-.cover .spitc{position:absolute;left:83%;top:61%;margin:-10px 0 0 -10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE9A6,var(--gold) 62%);border:2px solid #B98618;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 2px #F6D77E88}
+.spitc{position:fixed;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE9A6,var(--gold) 62%);border:2px solid #B98618;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 2px #F6D77E88}
 .cover .cape{transform-box:fill-box;transform-origin:50% 0;animation:flap .8s ease-in-out infinite alternate}
 .cover h1{font-size:clamp(2.4rem,9vw,4rem);font-weight:800;letter-spacing:-.02em;margin-top:14px;position:relative}
 .cover h1 span{display:inline-block;opacity:0;transform:translateY(26px);animation:rise .55s cubic-bezier(.2,.9,.3,1.2) forwards}
@@ -1529,7 +1531,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.28";
+const APP_VERSION = "2026-12-04.29";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1645,8 +1647,8 @@ async function pigSample(){
   }catch(e){ pigBuf = null; }
   return pigBuf;
 }
-async function oink(){
-  if(S.coverSound === false) return false;
+async function oink(force){
+  if(S.coverSound === false && !force) return false;
   try{
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     if(AC.state !== "running") await Promise.race([AC.resume(), new Promise(r=>setTimeout(r, 150))]);
@@ -1657,13 +1659,19 @@ async function oink(){
     return true;
   }catch(e){ return false; }
 }
-function spit(){
-  const hm = document.querySelector("#cover .hero-m");
+function spit(hm){
+  hm = hm || document.querySelector("#cover .hero-m");
   if(!hm || (S.coverReduce && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-  hm.firstElementChild.animate([{transform:"none"},{transform:"scale(1.1,.92) rotate(-4deg)"},{transform:"scale(.97,1.04)"},{transform:"none"}], {duration:480});
+  const svg = hm.firstElementChild;
+  if(svg) svg.animate([{transform:"none"},{transform:"scale(1.1,.92) rotate(-4deg)"},{transform:"scale(.97,1.04)"},{transform:"none"}], {duration:480});
+  let layer = document.getElementById("spitLayer");
+  if(!layer){ layer = document.createElement("div"); layer.id = "spitLayer"; document.body.appendChild(layer); }
+  const r = hm.getBoundingClientRect(), k = Math.max(.75, r.width/150), x0 = r.left + r.width*.83, y0 = r.top + r.height*.61;
   for(let i=0;i<14;i++){
-    const c = document.createElement("i"); c.className = "spitc"; const sz = 16 + Math.random()*10; c.style.width = c.style.height = sz + "px"; hm.appendChild(c);
-    const dx = 30 + Math.random()*150, up = 50 + Math.random()*100, fall = 300 + Math.random()*220, rot = (Math.random()*2-1)*720;
+    const c = document.createElement("i"); c.className = "spitc";
+    const sz = (12 + Math.random()*10) * Math.min(1.2, Math.max(.8, k));
+    c.style.cssText = `width:${sz}px;height:${sz}px;left:${x0}px;top:${y0}px;margin:${-sz/2}px 0 0 ${-sz/2}px`; layer.appendChild(c);
+    const dx = (30 + Math.random()*150) * k, up = (50 + Math.random()*100) * Math.min(k,1.3), fall = Math.min(window.innerHeight - y0 + 30, 520) * (.8 + Math.random()*.4), rot = (Math.random()*2-1)*720;
     c.animate([
       {transform:"translate(0,0) scale(.4)", opacity:0, offset:0, easing:"cubic-bezier(.2,.7,.4,1)"},
       {transform:"translate(0,0) scale(.4)", opacity:1, offset:.03, easing:"cubic-bezier(.2,.7,.4,1)"},
@@ -1672,7 +1680,7 @@ function spit(){
     ], {duration:1300 + Math.random()*500, delay:i*45, fill:"backwards"}).onfinish = () => c.remove();
   }
 }
-async function pigSpeak(){ spit(); const ok = await oink(); if(ok) oinked = true; return ok; }
+async function pigSpeak(hm, force){ spit(hm); const ok = await oink(force); if(ok) oinked = true; return ok; }
 
 /* ---------- capa animada ---------- */
 function showCover(){
@@ -1687,7 +1695,7 @@ function showCover(){
   el.classList.toggle("force", !S.coverReduce);
   el.classList.remove("out"); el.hidden = false;
   oinked = false; closing = false;
-  el.querySelector(".hero-m").addEventListener("click", ev=>{ ev.stopPropagation(); pigSpeak(); });
+  el.querySelector(".hero-m").addEventListener("click", ev=>{ ev.stopPropagation(); pigSpeak(el.querySelector(".hero-m")); });
   setTimeout(()=>{ if(!el.hidden && !closing) pigSpeak(); }, 1350);
   el.querySelector(".btn-enter").focus();
 }
@@ -1880,6 +1888,8 @@ document.addEventListener("change", e=>{
     S.months[i] = Object.assign({}, S.months[i], {[d.f]:v}); save(); render();
   }
 });
+{ let last = 0; const bm = document.getElementById("brandMascot");
+  bm.addEventListener("click", ()=>{ if(Date.now() - last < 450) return; last = Date.now(); pigSpeak(bm, true); }); }
 document.getElementById("btnPai").onclick = ()=>{ S.role="pai"; save(); render(); };
 document.getElementById("btnFilha").onclick = ()=>{ S.role="filha"; save(); render(); };
 render();
