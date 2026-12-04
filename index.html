@@ -1528,7 +1528,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.26";
+const APP_VERSION = "2026-12-04.27";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1604,25 +1604,34 @@ function setTouchIcon(){
 
 /* ---------- som do porquinho (sintetizado, sem arquivo) ---------- */
 function oinkTo(ctx, dest, t0){
-  const grunt = (st, dur, f0, f1, amp, fa, fb) => {
-    const o = ctx.createOscillator(); o.type = "sawtooth";
-    o.frequency.setValueAtTime(f0, st); o.frequency.exponentialRampToValueAtTime(f1, st + dur);
-    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 34; lg.gain.value = amp * 0.35; lfo.connect(lg);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(amp, st + 0.025); g.gain.exponentialRampToValueAtTime(0.0001, st + dur); lg.connect(g.gain);
-    [[fa[0], fb[0], 4, 1], [fa[1], fb[1], 6, .7]].forEach(([x0, x1, q, v])=>{
-      const f = ctx.createBiquadFilter(), fg = ctx.createGain(); f.type = "bandpass"; f.Q.value = q; fg.gain.value = v;
-      f.frequency.setValueAtTime(x0, st); f.frequency.linearRampToValueAtTime(x1, st + dur);
-      o.connect(f); f.connect(fg); fg.connect(g);
-    });
-    g.connect(dest); o.start(st); lfo.start(st); o.stop(st + dur + .03); lfo.stop(st + dur + .03);
-  };
-  grunt(t0, .17, 320, 220, .9, [720, 1900], [520, 1500]);
-  grunt(t0 + .17, .24, 200, 120, 1, [520, 1500], [360, 1050]);
-  const len = Math.floor(ctx.sampleRate * .12), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  /* um grunhido só: "oi" que sobe e "nk" que cai, voz rouca (tremor de glote) e nasal */
+  const D = .56, end = t0 + D;
+  const o = ctx.createOscillator(); o.type = "sawtooth";
+  const pitch = [[0,165],[.06,300],[.17,265],[.3,150],[.43,105],[D,92]];
+  o.frequency.setValueAtTime(pitch[0][1], t0);
+  pitch.slice(1).forEach(([x,f])=>o.frequency.linearRampToValueAtTime(f, t0 + x));
+  [[6.5,9],[47,7]].forEach(([hz,dp])=>{ const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = hz; lg.gain.value = dp; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(end+.05); });
+  const creak = ctx.createGain(); creak.gain.value = .45;
+  const cl = ctx.createOscillator(), cg = ctx.createGain(); cl.type = "square"; cl.frequency.value = 36; cg.gain.value = .4; cl.connect(cg); cg.connect(creak.gain); cl.start(t0); cl.stop(end+.05);
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(.0001, t0); env.gain.exponentialRampToValueAtTime(1, t0 + .035); env.gain.setValueAtTime(1, t0 + .3); env.gain.exponentialRampToValueAtTime(.0001, end);
+  const formant = (f0, f1, f2, q, v) => { const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = "bandpass"; f.Q.value = q; g.gain.value = v;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.linearRampToValueAtTime(f1, t0 + .2); f.frequency.linearRampToValueAtTime(f2, end); return [f, g]; };
+  const mix = ctx.createGain(); mix.gain.value = 1;
+  [formant(620, 480, 360, 5, 1), formant(1500, 1950, 1000, 6, .8), formant(2900, 2700, 2300, 8, .25), formant(240, 260, 230, 4, .5)].forEach(([f,g])=>{ o.connect(creak); f.connect(g); creak.connect(f); g.connect(mix); });
+  /* sopro rouco misturado à voz */
+  const len = Math.floor(ctx.sampleRate * D), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
   for(let i=0;i<len;i++) d[i] = Math.random()*2 - 1;
-  const n = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain(); n.buffer = buf; nf.type = "bandpass"; nf.frequency.value = 2400; nf.Q.value = 1;
-  ng.gain.setValueAtTime(0.0001, t0 + .4); ng.gain.exponentialRampToValueAtTime(.28, t0 + .43); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + .52);
-  n.connect(nf); nf.connect(ng); ng.connect(dest); n.start(t0 + .4);
+  const n = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain(); n.buffer = buf; nf.type = "bandpass"; nf.frequency.value = 1700; nf.Q.value = 1.2; ng.gain.value = .22;
+  n.connect(nf); nf.connect(ng); ng.connect(mix);
+  mix.connect(env); env.connect(dest);
+  o.start(t0); o.stop(end + .05); n.start(t0);
+  /* fungada nasal depois do grunhido */
+  const l2 = Math.floor(ctx.sampleRate * .14), b2 = ctx.createBuffer(1, l2, ctx.sampleRate), d2 = b2.getChannelData(0);
+  for(let i=0;i<l2;i++) d2[i] = Math.random()*2 - 1;
+  const s2 = ctx.createBufferSource(), f2 = ctx.createBiquadFilter(), g2 = ctx.createGain(); s2.buffer = b2; f2.type = "bandpass"; f2.frequency.value = 2300; f2.Q.value = .9;
+  g2.gain.setValueAtTime(.0001, end - .02); g2.gain.exponentialRampToValueAtTime(.45, end + .02); g2.gain.exponentialRampToValueAtTime(.0001, end + .14);
+  s2.connect(f2); f2.connect(g2); g2.connect(dest); s2.start(end - .02);
 }
 let AC = null, oinked = false, closing = false;
 async function oink(){
