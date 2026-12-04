@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="SuperPenny">
+<meta name="apple-mobile-web-app-title" content="SuperCoins">
 <meta name="theme-color" content="#FFFFFF">
-<title>SuperPenny · Pai & Filha</title>
+<title>SuperCoins · Pai & Filha</title>
 <link rel="icon" id="fav" href="data:,">
 <style>
 :root{
@@ -240,7 +240,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
   </div>
 </header>
 <main><div class="wrap" id="view"></div></main>
-<div class="cover" id="cover" role="dialog" aria-modal="true" aria-label="SuperPenny" hidden></div>
+<div class="cover" id="cover" role="dialog" aria-modal="true" aria-label="SuperCoins" hidden></div>
 <div class="updbar" id="updbar" role="status" hidden></div>
 <nav class="tabbar" id="tabbar"></nav>
 <div class="sheet" id="sheet" hidden><div class="bd" id="sheetBd"></div><div class="panel" id="sheetPanel"></div></div>
@@ -252,7 +252,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 const D = {
  dad:["Pai","Dad","Papá"], daughter:["Filha","Daughter","Hija"],
  brand:["Mesada","Allowance","Paga"], brand_sub:["poupar juntos","saving together","ahorrar juntos"],
- title:["SuperPenny · {k}","SuperPenny · {k}","SuperPenny · {k}"],
+ title:["SuperCoins · {k}","SuperCoins · {k}","SuperCoins · {k}"],
  nav_aria:["Seções","Sections","Secciones"], who_aria:["Quem está usando","Who is using it","Quién lo usa"],
  t_inicio:["Início","Home","Inicio"], t_meses:["Meses","Months","Meses"], t_sonhos:["Sonhos","Dreams","Sueños"],
  t_retiradas:["Retiradas","Withdrawals","Retiros"], t_sim:["E se…?","What if…?","¿Y si…?"], t_aprender:["Aprender","Learn","Aprender"], t_ajustes:["Ajustes","Settings","Ajustes"],
@@ -924,7 +924,7 @@ function viewAjustes(){
   <div class="card stack"><h3>${t("ny_set_h")}</h3><p class="sub">${t("ny_set_p")}</p>
     <button class="btn" data-act="newyear">${t("ny_btn")}</button></div>
   <div class="card stack only-desk"><h3>${t("kb_h")}</h3><p class="sub" style="margin:0">${t("kb_p")}</p></div>
-  <div class="card stack"><h3>SuperPenny</h3><p class="sub">${t("upd_ver", APP_VERSION)}</p>
+  <div class="card stack"><h3>SuperCoins</h3><p class="sub">${t("upd_ver", APP_VERSION)}</p>
     <button class="btn ghost small" data-act="checkupd">${t("upd_check")}</button></div>
   <div class="card stack"><h3>${t("bk_h")}</h3>
     <p class="sub">${t("bk_p")}</p>
@@ -1124,7 +1124,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.7";
+const APP_VERSION = "2026-12-04.8";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1201,13 +1201,13 @@ function setTouchIcon(){
 function showCover(){
   const el = document.getElementById("cover");
   const sub = (S.btnPai || t("dad")) + " & " + (S.btnFilha || t("daughter")) + " · " + t("brand_sub");
-  const letters = "SuperPenny".split("").map((ch,i)=>`<span aria-hidden="true" style="animation-delay:${(1.1+i*0.07).toFixed(2)}s">${ch}</span>`).join("");
+  const letters = "SuperCoins".split("").map((ch,i)=>`<span aria-hidden="true" style="animation-delay:${(1.1+i*0.07).toFixed(2)}s">${ch}</span>`).join("");
   let coins = "";
   for(let i=0;i<16;i++){
     const sz = 14 + (i*7)%14;
     coins += `<i class="cn" style="left:${(i*37)%100}%;width:${sz}px;height:${sz}px;animation-duration:${4+(i*13)%5}s;animation-delay:${((i*0.45)%4).toFixed(2)}s"><b style="animation-duration:${(1.2+(i%3)*0.4).toFixed(1)}s"></b></i>`;
   }
-  el.innerHTML = `${coins}<div class="hero-m">${mascot()}</div><h1 aria-label="SuperPenny">${letters}</h1><p class="tag">${esc(sub)}</p><button class="btn-enter" type="button">${t("cv_enter")}</button>`;
+  el.innerHTML = `${coins}<div class="hero-m">${mascot()}</div><h1 aria-label="SuperCoins">${letters}</h1><p class="tag">${esc(sub)}</p><button class="btn-enter" type="button">${t("cv_enter")}</button>`;
   el.classList.toggle("force", !S.coverReduce);
   el.classList.remove("out"); el.hidden = false;
   el.querySelector(".btn-enter").focus();
@@ -1230,7 +1230,7 @@ function render(){
   document.documentElement.lang = loc();
   document.getElementById("brandMascot").innerHTML = mascot();
   document.getElementById("fav").href = "data:image/svg+xml," + encodeURIComponent(mascot());
-  document.getElementById("brandName").textContent = "SuperPenny";
+  document.getElementById("brandName").textContent = "SuperCoins";
   document.getElementById("brandSub").textContent = (S.btnPai || t("dad")) + " & " + (S.btnFilha || t("daughter")) + " · " + t("brand_sub");
   document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
   document.getElementById("who").setAttribute("aria-label", t("who_aria"));
@@ -1346,7 +1346,7 @@ document.addEventListener("click", e=>{
   else if(a==="resetmonths"){ if(confirm(t("confirm_reset"))){ withUndo(t("rs_done"), ()=>{ Object.keys(S.months).forEach(k=>{ S.months[k]={done:S.months[k].done}; }); }); } }
   else if(a==="export"){
     const b = new Blob([JSON.stringify(S,null,2)],{type:"application/json"}), l = document.createElement("a");
-    S.lastBackup = new Date().toISOString(); save(); toast(t("bk_saved")); l.href = URL.createObjectURL(b); l.download = "superpenny-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
+    S.lastBackup = new Date().toISOString(); save(); toast(t("bk_saved")); l.href = URL.createObjectURL(b); l.download = "supercoins-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
   }
   else if(a==="wipe"){ if(confirm(t("wipe_confirm"))){ withUndo(t("wipe_done"), ()=>{ const lang=S.lang; S = structuredClone(DEFAULTS); S.lang=lang; sim=null; }); } }
 });
