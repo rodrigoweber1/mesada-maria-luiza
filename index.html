@@ -457,6 +457,9 @@ const D = {
  gf_sim_p:["Veja quanto um presente de outro parente vira no fim do ano se for para o cofre. É só uma simulação.","See what a gift from another relative becomes by the end of the year if it goes in the piggy bank. It's only a simulation.","Mira en qué se convierte un regalo de otro familiar al final del año si va a la hucha. Es solo una simulación."],
  gf_sim_total:["Saldo final com o presente","Final balance with the gift","Saldo final con el regalo"], gf_sim_diff:["A mais no fim do ano","Extra at year end","De más al final del año"],
  gf_sim_grow:["Rendimento sobre o presente","Growth on the gift","Rendimiento sobre el regalo"],
+ f_bgifts:["Bônus do pai sobre presentes","Dad's bonus on gifts","Bono del padre sobre regalos"],
+ bg_yes:["Sim, como no resto do cofre","Yes, like the rest of the piggy bank","Sí, como el resto de la hucha"], bg_no:["Não, só sobre a mesada poupada","No, only on saved allowance","No, solo sobre la paga ahorrada"],
+ f_bgifts_h:["Escolha se os presentes guardados no cofre aumentam o bônus mensal.","Choose whether gifts kept in the piggy bank increase the monthly bonus.","Elige si los regalos guardados en la hucha aumentan el bono mensual."],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -517,11 +520,11 @@ const KEY = "mesada-ml-v1";
 const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); };
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
-  mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
+  mesada:50, save:50, bonusPct:10, bonusCap:10, bonusGifts:true, base:"acc", tae:1.15, initial:0,
   start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], gifts:[], seen:null, years:[], raise:0, cats:[], kidId:"k1", children:[], cur:0, lastBackup:null, cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
-const CHILD_KEYS = ["kidId","filha","mesada","save","bonusPct","bonusCap","base","tae","initial","start","months","goals","withdrawals","expenses","gifts","seen","years","raise","cats","btnFilha","cFilha"];
+const CHILD_KEYS = ["kidId","filha","mesada","save","bonusPct","bonusCap","bonusGifts","base","tae","initial","start","months","goals","withdrawals","expenses","gifts","seen","years","raise","cats","btnFilha","cFilha"];
 const pickKid = o => { const r = {}; CHILD_KEYS.forEach(k=>{ r[k] = structuredClone(o[k]); }); return r; };
 function normalize(o){
   const s = Object.assign(structuredClone(DEFAULTS), o);
@@ -577,7 +580,7 @@ function applyTheme(){
 /* ---------- cálculo (espelha a planilha Excel) ---------- */
 function calc(s, forceSaved, extra){
   const r = Math.pow(1 + s.tae/100, 1/12) - 1;
-  let bal = s.initial, cum = s.initial;
+  let bal = s.initial, cum = s.initial, gbal = 0;
   const rows = [];
   let tot = {received:0, saved:0, spent:0, interest:0, bonus:0, withdrawn:0, gifts:0};
   const wd = s.withdrawals || [], gf = (s.gifts || []).concat(extra || []);
@@ -589,13 +592,16 @@ function calc(s, forceSaved, extra){
     const spent = received - saved;
     const wreq = wd.filter(w=>w.i===i).reduce((a,w)=>a+w.amount,0);
     const open = Math.max(0, bal - wreq), withdrawn = bal - open;
+    if(bal > 0) gbal *= open / bal;
     bal = open;
     /* a mesada entra no início do mês e rende juros desde o 1.º dia; o bônus é pago no fim do mês */
     /* presentes e outros recebimentos: os que vão para o cofre rendem juros como a poupança */
     const gv = gf.filter(g=>g.i===i && g.vault!==false).reduce((a,g)=>a+g.amount,0), gx = gf.filter(g=>g.i===i && g.vault===false).reduce((a,g)=>a+g.amount,0);
     const dep = saved + gv;
     const interest = (bal + dep) * r;
-    const base = s.base==="month" ? saved : bal + interest + dep;
+    gbal = gbal + gv + (gbal + gv) * r;
+    const base0 = s.base==="month" ? saved : bal + interest + dep;
+    const base = (s.bonusGifts===false && s.base!=="month") ? Math.max(0, base0 - gbal) : base0;
     const bonus = Math.min(s.bonusCap, s.bonusPct/100 * base);
     bal = bal + interest + dep + bonus;
     cum = Math.max(0, cum - withdrawn) + dep;
@@ -639,7 +645,7 @@ function switchKid(i){
 function addKid(name){
   syncKid();
   const k = pickKid(DEFAULTS);
-  Object.assign(k, {kidId:"k"+newId(), filha:name, mesada:S.mesada, save:S.save, bonusPct:S.bonusPct, bonusCap:S.bonusCap, base:S.base, tae:S.tae, raise:S.raise||0, start:todayYM(), cFilha:KID_COLORS[S.children.length % KID_COLORS.length], btnFilha:""});
+  Object.assign(k, {kidId:"k"+newId(), filha:name, mesada:S.mesada, save:S.save, bonusPct:S.bonusPct, bonusCap:S.bonusCap, bonusGifts:S.bonusGifts, base:S.base, tae:S.tae, raise:S.raise||0, start:todayYM(), cFilha:KID_COLORS[S.children.length % KID_COLORS.length], btnFilha:""});
   S.children.push(k); switchKid(S.children.length-1); toast(t("kid_added", name));
 }
 function removeCurKid(){
@@ -1048,6 +1054,7 @@ function viewAjustes(){
       ${f("save",t("f_save"),S.save,'type="number" step="0.01" min="0"',t("f_save_h"))}
       ${f("bonusPct",t("f_bpct"),S.bonusPct,'type="number" step="0.1" min="0" max="100"')}
       ${f("bonusCap",t("f_bcap"),S.bonusCap,'type="number" step="0.01" min="0"')}
+      <label class="f">${t("f_bgifts")}<select id="s_bonusGifts"><option value="yes" ${S.bonusGifts!==false?"selected":""}>${t("bg_yes")}</option><option value="no" ${S.bonusGifts===false?"selected":""}>${t("bg_no")}</option></select><small>${t("f_bgifts_h")}</small></label>
       <label class="f">${t("f_base")}<select id="s_base"><option value="acc" ${S.base==="acc"?"selected":""}>${t("base_acc")}</option><option value="month" ${S.base==="month"?"selected":""}>${t("base_month")}</option></select><small>${t("f_base_h")}</small></label>
       ${f("tae",t("f_tae"),S.tae,'type="number" step="0.01" min="0"',t("f_tae_h"))}
       ${f("initial",t("f_init"),S.initial,'type="number" step="0.01" min="0"')}
@@ -1413,7 +1420,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.14";
+const APP_VERSION = "2026-12-04.15";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1598,7 +1605,7 @@ function bind(){
     S.filha = g("filha").trim() || DEFAULTS.filha;
     S.mesada = num("mesada"); S.save = num("save"); S.bonusPct = num("bonusPct"); if(S.bonusPct > 100){ S.bonusPct = 100; toast(t("bpct_cap")); } S.bonusCap = num("bonusCap");
     if(S.save > S.mesada){ S.save = S.mesada; toast(t("save_cap", money(S.mesada))); }
-    S.base = g("base"); S.tae = num("tae"); S.initial = num("initial"); S.start = g("start") || todayYM();
+    S.bonusGifts = g("bonusGifts") !== "no"; S.base = g("base"); S.tae = num("tae"); S.initial = num("initial"); S.start = g("start") || todayYM();
     sim = null; save(); render(); if(!document.getElementById("toast").classList.contains("show")) toast(t("set_saved"));
   });
   document.querySelectorAll("[data-inv]").forEach(el=>el.addEventListener("input", e=>{
