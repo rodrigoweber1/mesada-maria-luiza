@@ -461,6 +461,16 @@ const D = {
  f_bgifts:["Bônus do pai sobre presentes","Dad's bonus on gifts","Bono del padre sobre regalos"],
  bg_yes:["Sim, como no resto do cofre","Yes, like the rest of the piggy bank","Sí, como el resto de la hucha"], bg_no:["Não, só sobre as Coins poupadas","No, only on saved allowance","No, solo sobre la paga ahorrada"],
  f_bgifts_h:["Escolha se os presentes guardados no cofre aumentam o bônus mensal.","Choose whether gifts kept in the piggy bank increase the monthly bonus.","Elige si los regalos guardados en la hucha aumentan el bono mensual."],
+ fd_h:["Pasta no computador","Folder on this computer","Carpeta en este ordenador"],
+ fd_p:["Escolha uma pasta (por exemplo, dentro do OneDrive ou Google Drive) e o app grava nela um arquivo de backup a cada alteração.","Pick a folder (for example inside OneDrive or Google Drive) and the app writes a backup file to it after every change.","Elige una carpeta (por ejemplo, dentro de OneDrive o Google Drive) y la app guarda en ella un archivo de copia tras cada cambio."],
+ fd_pick:["Escolher pasta","Choose folder","Elegir carpeta"], fd_change:["Trocar pasta","Change folder","Cambiar carpeta"], fd_stop:["Parar","Stop","Detener"], fd_allow:["Permitir acesso","Allow access","Permitir acceso"],
+ fd_on:["Gravando automaticamente em «{0}» (arquivo superpiggy-backup.xlsx).","Saving automatically to “{0}” (file superpiggy-backup.xlsx).","Guardando automáticamente en «{0}» (archivo superpiggy-backup.xlsx)."],
+ fd_last:["Última gravação: {0}.","Last saved: {0}.","Última copia: {0}."],
+ fd_ask:["O navegador pede permissão de novo a cada vez que o app abre. Permita para voltar a gravar em «{0}».","The browser asks for permission again each time the app opens. Allow it to resume saving to “{0}”.","El navegador pide permiso de nuevo cada vez que se abre la app. Permítelo para volver a guardar en «{0}»."],
+ fd_unsupported:["Gravar numa pasta automaticamente só funciona no Chrome ou no Edge, no computador. Aqui, use os botões abaixo.","Saving to a folder automatically only works in Chrome or Edge on a computer. Here, use the buttons below.","Guardar en una carpeta automáticamente solo funciona en Chrome o Edge en un ordenador. Aquí, usa los botones de abajo."],
+ fd_on_toast:["Pasta escolhida. O backup será gravado a cada alteração.","Folder chosen. The backup will be saved after every change.","Carpeta elegida. La copia se guardará tras cada cambio."],
+ fd_err:["Não foi possível acessar a pasta.","Couldn't access the folder.","No se pudo acceder a la carpeta."],
+ bk_share:["Salvar em…","Save to…","Guardar en…"],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -552,7 +562,8 @@ function load(){
   }
   return normalize({});
 }
-function save(){ syncKid(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+let dirH = null, dirState = "none", dirTimer = null, dirLast = null;
+function save(){ syncKid(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} if(dirState==="ok") dirQueue(); }
 
 /* ---------- idioma ---------- */
 const esc = x => String(x).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1058,8 +1069,9 @@ function viewAjustes(){
     <button class="btn ghost small" data-act="checkupd">${t("upd_check")}</button></div>
   <div class="card stack"><h3>${t("bk_h")}</h3>
     <p class="sub">${t("bk_p")}</p>
+    ${folderCard()}
     <p class="sub">${t("bk_xlsx_h")}</p>
-    <div class="row"><button class="btn" data-act="exportxlsx">${t("bk_xlsx")}</button><button class="btn ghost" data-act="export">${t("bk_exp")}</button>
+    <div class="row"><button class="btn" data-act="exportxlsx">${t("bk_xlsx")}</button>${CAN_SHARE ? `<button class="btn" data-act="sharexlsx">${t("bk_share")}</button>` : ""}<button class="btn ghost" data-act="export">${t("bk_exp")}</button>
     <label class="btn">${t("bk_imp")}<input type="file" id="imp" accept=".json,.xlsx,application/json" hidden></label>
     <button class="btn ghost" data-act="wipe" style="margin-left:auto;color:var(--red)">${t("bk_wipe")}</button></div></div>`;
   const kidsCard = `<div class="card stack"><h3>${t("kids_h")}</h3><p class="sub">${t("kids_p")}</p>
@@ -1159,6 +1171,78 @@ function exportXlsx(){
     ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`, text:sh.xml}))
   ];
   return zipStore(files);
+}
+
+/* ---------- backup em pasta (Chrome/Edge no computador) e "Salvar em…" ---------- */
+const FS_OK = typeof window.showDirectoryPicker === "function", CAN_SHARE = typeof navigator.share === "function";
+const XL_NAME = () => { const d = new Date(); return "superpiggy-" + d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0") + ".xlsx"; };
+function idb(mode, fn){
+  return new Promise((res, rej)=>{
+    const r = indexedDB.open("superpiggy", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { const tx = r.result.transaction("kv", mode), q = fn(tx.objectStore("kv")); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+  });
+}
+function markBackup(){ S.lastBackup = new Date().toISOString(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function dirQueue(){ clearTimeout(dirTimer); dirTimer = setTimeout(dirWrite, 1500); }
+async function dirWrite(){
+  if(!dirH || dirState!=="ok") return;
+  try{
+    markBackup();
+    const fh = await dirH.getFileHandle("superpiggy-backup.xlsx", {create:true}), w = await fh.createWritable();
+    await w.write(exportXlsx()); await w.close(); dirLast = new Date();
+    if(tab==="ajustes") render();
+  }catch(e){ dirState = "ask"; if(tab==="ajustes") render(); }
+}
+async function dirInit(){
+  if(!FS_OK) return;
+  try{
+    dirH = await idb("readonly", st=>st.get("dir")) || null;
+    if(dirH) dirState = (await dirH.queryPermission({mode:"readwrite"})) === "granted" ? "ok" : "ask";
+    if(dirState==="ok") dirWrite();
+    else if(tab==="ajustes") render();
+  }catch(e){}
+}
+async function dirPick(){
+  try{
+    const h = await window.showDirectoryPicker({id:"superpiggy", mode:"readwrite"});
+    dirH = h; dirState = "ok";
+    try{ await idb("readwrite", st=>st.put(h, "dir")); }catch(e){}
+    await dirWrite(); render(); toast(t("fd_on_toast"));
+  }catch(e){ if(e && e.name!=="AbortError") toast(t("fd_err")); }
+}
+async function dirAllow(){
+  try{
+    if(dirH && (await dirH.requestPermission({mode:"readwrite"})) === "granted"){ dirState = "ok"; await dirWrite(); render(); }
+  }catch(e){ toast(t("fd_err")); }
+}
+async function dirStop(){
+  clearTimeout(dirTimer); dirH = null; dirState = "none";
+  try{ await idb("readwrite", st=>st.delete("dir")); }catch(e){}
+  render();
+}
+function downloadXlsx(){
+  const b = exportXlsx(), l = document.createElement("a");
+  markBackup(); l.href = URL.createObjectURL(b); l.download = XL_NAME(); l.click(); setTimeout(()=>URL.revokeObjectURL(l.href), 2000);
+  toast(t("bk_saved"));
+}
+async function shareXlsx(){
+  try{
+    const file = new File([exportXlsx()], XL_NAME(), {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"SuperPiggy"}); markBackup(); toast(t("bk_saved")); }
+    else downloadXlsx();
+  }catch(e){ if(e && e.name!=="AbortError") downloadXlsx(); }
+}
+function folderCard(){
+  if(!FS_OK) return `<p class="sub">${t("fd_unsupported")}</p>`;
+  const nm = dirH ? esc(dirH.name) : "";
+  const body = dirState==="ok"
+    ? `<p class="sub">${t("fd_on", nm)}${dirLast ? " " + t("fd_last", dirLast.toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"})) : ""}</p><div class="row"><button class="btn ghost" data-act="pickdir">${t("fd_change")}</button><button class="btn ghost" data-act="stopdir">${t("fd_stop")}</button></div>`
+    : dirState==="ask"
+    ? `<p class="sub">${t("fd_ask", nm)}</p><div class="row"><button class="btn" data-act="allowdir">${t("fd_allow")}</button><button class="btn ghost" data-act="pickdir">${t("fd_change")}</button><button class="btn ghost" data-act="stopdir">${t("fd_stop")}</button></div>`
+    : `<p class="sub">${t("fd_p")}</p><div class="row"><button class="btn" data-act="pickdir">${t("fd_pick")}</button></div>`;
+  return `<h4 style="margin:6px 0 0">${t("fd_h")}</h4>${body}`;
 }
 
 async function unzipReader(buf){
@@ -1440,7 +1524,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.23";
+const APP_VERSION = "2026-12-04.24";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1689,11 +1773,11 @@ document.addEventListener("click", e=>{
   }
   else if(a==="print"){ window.print(); }
   else if(a==="resetmonths"){ if(confirm(t("confirm_reset"))){ withUndo(t("rs_done"), ()=>{ Object.keys(S.months).forEach(k=>{ S.months[k]={done:S.months[k].done}; }); }); } }
-  else if(a==="exportxlsx"){
-    const b = exportXlsx(), l = document.createElement("a"), d = new Date();
-    l.href = URL.createObjectURL(b); l.download = "superpiggy-" + d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0") + ".xlsx"; l.click(); setTimeout(()=>URL.revokeObjectURL(l.href), 2000);
-    toast(t("bk_saved"));
-  }
+  else if(a==="exportxlsx"){ downloadXlsx(); }
+  else if(a==="sharexlsx"){ shareXlsx(); }
+  else if(a==="pickdir"){ dirPick(); }
+  else if(a==="allowdir"){ dirAllow(); }
+  else if(a==="stopdir"){ dirStop(); }
   else if(a==="export"){
     const b = new Blob([JSON.stringify(S,null,2)],{type:"application/json"}), l = document.createElement("a");
     S.lastBackup = new Date().toISOString(); save(); toast(t("bk_saved")); l.href = URL.createObjectURL(b); l.download = "superpiggy-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
@@ -1718,6 +1802,7 @@ document.getElementById("btnPai").onclick = ()=>{ S.role="pai"; save(); render()
 document.getElementById("btnFilha").onclick = ()=>{ S.role="filha"; save(); render(); };
 render();
 setTouchIcon();
+dirInit();
 try{ if(S.cover!==false && !sessionStorage.getItem("sp-cover")) showCover(); }catch(e){ if(S.cover!==false) showCover(); }
 </script>
 </body>
