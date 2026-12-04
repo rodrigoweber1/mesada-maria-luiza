@@ -1,4 +1,4 @@
-# SuperCoins — Pai & Filha
+# SuperPiggy — Pai & Filha
 
 Aplicativo de arquivo único (`index.html`) para controlar a mesada, com bônus de poupança do pai,
 juros, retiradas, sonhos, gastos por categoria, conquistas, histórico de anos e projeção de custo.

@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="SuperCoins">
+<meta name="apple-mobile-web-app-title" content="SuperPiggy">
 <meta name="theme-color" content="#FFFFFF">
-<title>SuperCoins · Pai & Filha</title>
+<title>SuperPiggy · Pai & Filha</title>
 <link rel="icon" id="fav" href="data:,">
 <style>
 :root{
@@ -247,7 +247,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
   <div class="wrap kidsrow" id="kids" role="group" hidden></div>
 </header>
 <main><div class="wrap" id="view"></div></main>
-<div class="cover" id="cover" role="dialog" aria-modal="true" aria-label="SuperCoins" hidden></div>
+<div class="cover" id="cover" role="dialog" aria-modal="true" aria-label="SuperPiggy" hidden></div>
 <div class="updbar" id="updbar" role="status" hidden></div>
 <nav class="tabbar" id="tabbar"></nav>
 <div class="sheet" id="sheet" hidden><div class="bd" id="sheetBd"></div><div class="panel" id="sheetPanel"></div></div>
@@ -259,7 +259,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 const D = {
  dad:["Pai","Dad","Papá"], daughter:["Filha","Daughter","Hija"],
  brand:["Coins","Allowance","Paga"], brand_sub:["poupar juntos","saving together","ahorrar juntos"],
- title:["SuperCoins · {k}","SuperCoins · {k}","SuperCoins · {k}"],
+ title:["SuperPiggy · {k}","SuperPiggy · {k}","SuperPiggy · {k}"],
  nav_aria:["Seções","Sections","Secciones"], who_aria:["Quem está usando","Who is using it","Quién lo usa"],
  t_inicio:["Início","Home","Inicio"], t_meses:["Coins","Coins","Coins"], t_sonhos:["Sonhos","Dreams","Sueños"],
  t_retiradas:["Retiradas","Withdrawals","Retiros"], t_sim:["E se…?","What if…?","¿Y si…?"], t_aprender:["Aprender","Learn","Aprender"], t_ajustes:["Ajustes","Settings","Ajustes"],
@@ -445,7 +445,7 @@ const D = {
  xl_summary:["Resumo","Summary","Resumen"], xl_name:["Nome","Name","Nombre"], xl_now:["Saldo agora","Balance now","Saldo ahora"], xl_fc:["Previsão em 12 meses","12-month forecast","Previsión en 12 meses"],
  xl_confirmed:["Meses confirmados","Months confirmed","Meses confirmados"], xl_exp:["Gastos","Spending","Gastos"], xl_wd:["Retiradas","Withdrawals","Retiros"],
  xl_cat:["Categoria","Category","Categoría"], xl_desc:["Descrição","Description","Descripción"], xl_amount:["Valor (€)","Amount (€)","Importe (€)"], xl_dream:["Sonho","Dream","Sueño"],
- imp_noxl:["Esta planilha não tem o backup do SuperCoins. Use um arquivo gerado por «Exportar para Excel» (versão mais recente) ou o .json.","This spreadsheet has no SuperCoins backup. Use a file made by “Export to Excel” (latest version) or the .json.","Esta hoja no tiene la copia de SuperCoins. Usa un archivo hecho con «Exportar a Excel» (última versión) o el .json."],
+ imp_noxl:["Esta planilha não tem o backup do SuperPiggy. Use um arquivo gerado por «Exportar para Excel» (versão mais recente) ou o .json.","This spreadsheet has no SuperPiggy backup. Use a file made by “Export to Excel” (latest version) or the .json.","Esta hoja no tiene la copia de SuperPiggy. Usa un archivo hecho con «Exportar a Excel» (última versión) o el .json."],
  th_gift:["Presentes","Gifts","Regalos"],
  gf_h:["Presentes e outros recebimentos","Gifts and other money received","Regalos y otros ingresos"],
  gf_p:["Dinheiro que não são Coins, como o presente de um avô ou uma tia. Quando vai para o cofre, rende juros como a poupança.","Money that isn't allowance, like a gift from a grandparent or aunt. When it goes into the piggy bank, it earns interest like savings.","Dinero que no es paga, como el regalo de un abuelo o una tía. Si va a la hucha, gana intereses como el ahorro."],
@@ -1035,7 +1035,7 @@ function viewAjustes(){
   const secs = `<div class="swatches" style="margin-bottom:14px" role="group">${[["geral","set_sec_gen"],["filhos","set_sec_kids"]].map(([k,l])=>`<button type="button" class="sw ${setSec===k?"on":""}" data-act="setsec" data-v="${k}" aria-pressed="${setSec===k}">${t(l)}</button>`).join("")}</div>`;
   if(setSec==="geral") return head + secs + look + `
   <div class="card stack only-desk"><h3>${t("kb_h")}</h3><p class="sub" style="margin:0">${t("kb_p")}</p></div>
-  <div class="card stack"><h3>SuperCoins</h3><p class="sub">${t("upd_ver", APP_VERSION)}</p>
+  <div class="card stack"><h3>SuperPiggy</h3><p class="sub">${t("upd_ver", APP_VERSION)}</p>
     <button class="btn ghost small" data-act="checkupd">${t("upd_check")}</button></div>
   <div class="card stack"><h3>${t("bk_h")}</h3>
     <p class="sub">${t("bk_p")}</p>
@@ -1127,7 +1127,7 @@ function exportXlsx(){
     sheets.push({name:nm, xml:sheetXml(rows,[20,16,16,16,16,16,16,16,16,14])});
   });
   sheets.unshift({name:t("xl_summary"), xml:sheetXml(summary,[22,16,22,16,16,16,18])});
-  const json = JSON.stringify(S), chunks = ["SuperCoins backup v1"];
+  const json = JSON.stringify(S), chunks = ["SuperPiggy backup v1"];
   for(let p=0; p<json.length;){ let q = Math.min(json.length, p+30000); const cc = json.charCodeAt(q-1); if(q<json.length && cc>=0xD800 && cc<=0xDBFF) q--; chunks.push(json.slice(p,q)); p = q; }
   sheets.push({name:"_backup", hidden:true, xml:sheetXml(chunks.map(x=>[x]),[40])});
   const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"', HD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -1172,7 +1172,7 @@ async function readXlsxBackup(file){
   const txt = c => { const ty = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
     return ty==="s" ? ss[+v.textContent] : ty==="inlineStr" ? [...c.getElementsByTagName("t")].map(x=>x.textContent).join("") : (v ? v.textContent : ""); };
   const cells = [...P(sx).getElementsByTagName("c")].filter(c=>/^A\d+$/.test(c.getAttribute("r"))).sort((a,b)=>+a.getAttribute("r").slice(1) - +b.getAttribute("r").slice(1)).map(txt);
-  if(cells[0]!=="SuperCoins backup v1") return null;
+  if(cells[0]!=="SuperPiggy backup v1" && cells[0]!=="SuperCoins backup v1") return null;
   return JSON.parse(cells.slice(1).join(""));
 }
 
@@ -1421,7 +1421,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.20";
+const APP_VERSION = "2026-12-04.21";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1499,13 +1499,13 @@ function setTouchIcon(){
 function showCover(){
   const el = document.getElementById("cover");
   const sub = (S.btnPai || t("dad")) + " & " + kidLabel();
-  const letters = "SuperCoins".split("").map((ch,i)=>`<span aria-hidden="true" style="animation-delay:${(1.1+i*0.07).toFixed(2)}s">${ch}</span>`).join("");
+  const letters = "SuperPiggy".split("").map((ch,i)=>`<span aria-hidden="true" style="animation-delay:${(1.1+i*0.07).toFixed(2)}s">${ch}</span>`).join("");
   let coins = "";
   for(let i=0;i<16;i++){
     const sz = 14 + (i*7)%14;
     coins += `<i class="cn" style="left:${(i*37)%100}%;width:${sz}px;height:${sz}px;animation-duration:${4+(i*13)%5}s;animation-delay:${((i*0.45)%4).toFixed(2)}s"><b style="animation-duration:${(1.2+(i%3)*0.4).toFixed(1)}s"></b></i>`;
   }
-  el.innerHTML = `${coins}<div class="hero-m">${mascot()}</div><h1 aria-label="SuperCoins">${letters}</h1><p class="tag">${esc(sub)}</p><button class="btn-enter" type="button">${t("cv_enter")}</button>`;
+  el.innerHTML = `${coins}<div class="hero-m">${mascot()}</div><h1 aria-label="SuperPiggy">${letters}</h1><p class="tag">${esc(sub)}</p><button class="btn-enter" type="button">${t("cv_enter")}</button>`;
   el.classList.toggle("force", !S.coverReduce);
   el.classList.remove("out"); el.hidden = false;
   el.querySelector(".btn-enter").focus();
@@ -1534,7 +1534,7 @@ function render(){
   document.documentElement.lang = loc();
   document.getElementById("brandMascot").innerHTML = mascot();
   document.getElementById("fav").href = "data:image/svg+xml," + encodeURIComponent(mascot());
-  document.getElementById("brandName").textContent = "SuperCoins";
+  document.getElementById("brandName").textContent = "SuperPiggy";
   document.getElementById("brandSub").textContent = (S.btnPai || t("dad")) + " & " + kidLabel();
   document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
   document.getElementById("who").setAttribute("aria-label", t("who_aria"));
@@ -1674,12 +1674,12 @@ document.addEventListener("click", e=>{
   else if(a==="resetmonths"){ if(confirm(t("confirm_reset"))){ withUndo(t("rs_done"), ()=>{ Object.keys(S.months).forEach(k=>{ S.months[k]={done:S.months[k].done}; }); }); } }
   else if(a==="exportxlsx"){
     const b = exportXlsx(), l = document.createElement("a"), d = new Date();
-    l.href = URL.createObjectURL(b); l.download = "supercoins-" + d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0") + ".xlsx"; l.click(); setTimeout(()=>URL.revokeObjectURL(l.href), 2000);
+    l.href = URL.createObjectURL(b); l.download = "superpiggy-" + d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0") + ".xlsx"; l.click(); setTimeout(()=>URL.revokeObjectURL(l.href), 2000);
     toast(t("bk_saved"));
   }
   else if(a==="export"){
     const b = new Blob([JSON.stringify(S,null,2)],{type:"application/json"}), l = document.createElement("a");
-    S.lastBackup = new Date().toISOString(); save(); toast(t("bk_saved")); l.href = URL.createObjectURL(b); l.download = "supercoins-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
+    S.lastBackup = new Date().toISOString(); save(); toast(t("bk_saved")); l.href = URL.createObjectURL(b); l.download = "superpiggy-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
   }
   else if(a==="wipe"){ if(confirm(t("wipe_confirm"))){ withUndo(t("wipe_done"), ()=>{ const lang=S.lang; S = normalize({lang}); sim=null; inv=null; }); } }
 });
