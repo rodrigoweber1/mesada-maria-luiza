@@ -431,6 +431,13 @@ const D = {
  kid_last:["É preciso manter pelo menos um filho","At least one child is required","Debe quedar al menos un hijo"],
  kid_look_h:["Visual de {0}","{0}'s look","Aspecto de {0}"], plan_of:["Plano de {0}","{0}'s plan","Plan de {0}"], ny_of:["Novo ano de {0}","{0}'s new year","Nuevo año de {0}"],
  pj_for:["Valores para {0}","Values for {0}","Valores para {0}"], pj_by_kid:["Por filho","By child","Por hijo"], pj_kid_th:["Filho","Child","Hijo"],
+ t_familia:["Família","Family","Familia"],
+ fam_h:["Visão geral da família","Family overview","Resumen de la familia"],
+ fam_p:["O cofre e o progresso de todos os filhos lado a lado.","Every child's piggy bank and progress side by side.","La hucha y el progreso de todos los hijos lado a lado."],
+ fam_now:["Nos cofres agora","In the piggy banks now","En las huchas ahora"], fam_forecast:["Previsão em 12 meses: {0}","Forecast in 12 months: {0}","Previsión en 12 meses: {0}"],
+ fam_months:["{0} de 12 meses confirmados","{0} of 12 months confirmed","{0} de 12 meses confirmados"],
+ fam_goal:["Próximo sonho: {0} · {1}%","Next dream: {0} · {1}%","Próximo sueño: {0} · {1}%"], fam_nogoal:["Sem sonhos pendentes","No pending dreams","Sin sueños pendientes"],
+ fam_open:["Abrir {0}","Open {0}","Abrir {0}"], fam_plan12:["Plano de 12 meses","12-month plan","Plan de 12 meses"],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -597,6 +604,7 @@ function doUndo(){
   undoSnap = null; sim = null; save(); render(); toast(t("undone"));
 }
 const isPai = () => S.role==="pai";
+const tabOk = k => (k!=="proj" || isPai()) && (k!=="familia" || (isPai() && S.children.length>1));
 const kidLabel = () => S.btnFilha || (S.children.length>1 ? S.filha : t("daughter"));
 const kidRec = id => id===S.kidId ? S : S.children.find(c=>c.kidId===id);
 const KID_COLORS = ["#E8735A","#7B5CD6","#2E8BC0","#D99A00","#3E9B6B","#C2477B"];
@@ -715,7 +723,7 @@ function chart(c){
 }
 
 /* ---------- vistas ---------- */
-const TABS = [["inicio","t_inicio"],["meses","t_meses"],["sonhos","t_sonhos"],["gastos","t_gastos"],["retiradas","t_retiradas"],["proj","t_proj"],["simulador","t_sim"],["aprender","t_aprender"],["ajustes","t_ajustes"]];
+const TABS = [["inicio","t_inicio"],["familia","t_familia"],["meses","t_meses"],["sonhos","t_sonhos"],["gastos","t_gastos"],["retiradas","t_retiradas"],["proj","t_proj"],["simulador","t_sim"],["aprender","t_aprender"],["ajustes","t_ajustes"]];
 
 function viewInicio(){
   const st = status(), c = st.c, p = c.final>0 ? st.now/c.final : 0;
@@ -990,6 +998,38 @@ function viewAjustes(){
     <button class="btn" data-act="newyear">${t("ny_btn")}</button></div>`;
 }
 
+/* ---------- visão geral da família ---------- */
+function viewFamilia(){
+  syncKid();
+  const colF = S.theme==="custom" ? null : colors().filha;
+  const data = S.children.map((c,i)=>{
+    const rec = kidRec(c.kidId), cc = calc(rec);
+    let last = -1; cc.rows.forEach(r=>{ if(r.done) last = r.i; });
+    const nx = last + 1, now = nx < 12 ? cc.rows[nx].open : cc.rows[last].bal;
+    const bought = id => (rec.withdrawals||[]).some(w=>w.goal===id);
+    const goal = (rec.goals||[]).filter(g=>!bought(g.id)).sort((a,b)=>a.price-b.price)[0];
+    return {i, rec, cc, now, doneN:cc.rows.filter(r=>r.done).length, goal, color: colF || rec.cFilha};
+  });
+  const sum = f => data.reduce((a,d)=>a+f(d),0);
+  const now = sum(d=>d.now), fin = sum(d=>d.cc.final);
+  const cards = data.map(d=>{
+    const pct = d.cc.final>0 ? Math.min(100, d.now/d.cc.final*100) : 0;
+    const gp = d.goal && d.goal.price>0 ? Math.min(100, Math.round(d.now/d.goal.price*100)) : 0;
+    return `<div class="card stack"><h3 style="color:${d.color}">${esc(d.rec.filha)}</h3>
+      <div class="big" style="font-size:2rem;font-weight:800;color:var(--teal)">${money(d.now)}</div>
+      <p class="sub" style="margin:2px 0 10px">${t("fam_forecast", money(d.cc.final))}</p>
+      <div class="bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%;background:${d.color}"></i></div>
+      <p class="sub" style="margin:10px 0 0">${t("fam_months", d.doneN)}</p>
+      <p class="sub" style="margin:4px 0 14px">${d.goal ? t("fam_goal", esc(d.goal.name), gp) : t("fam_nogoal")}</p>
+      <button class="btn ghost small" data-act="openkid" data-i="${d.i}">${t("fam_open", esc(d.rec.filha))}</button></div>`;
+  }).join("");
+  return `
+  <div class="sectionhead"><div><h2>${t("fam_h")}</h2><p>${t("fam_p")}</p></div></div>
+  <div class="card balance"><h3>${t("fam_now")}</h3><div class="big">${money(now)}</div><div class="meta">${t("fam_forecast", money(fin))}</div>
+    <div class="pillrow"><div class="pill coral"><b>${money(sum(d=>d.cc.tot.saved))}</b><span>${t("th_saved")} · ${t("fam_plan12")}</span></div><div class="pill gold"><b>${money(sum(d=>d.cc.tot.bonus))}</b><span>${t("th_bonus")}</span></div><div class="pill grey"><b>${money(sum(d=>d.cc.tot.interest))}</b><span>${t("th_int")}</span></div></div></div>
+  <div class="grid2" style="margin-top:18px">${cards}</div>`;
+}
+
 /* ---------- projeção do pai (1 a 5 anos) ---------- */
 let inv = null;
 const invKidInit = c => ({mesada:c.mesada, save:c.save, bonusPct:c.bonusPct, bonusCap:c.bonusCap, raise:c.raise||0});
@@ -1202,7 +1242,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.9";
+const APP_VERSION = "2026-12-04.10";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1231,6 +1271,7 @@ const ICON = {
   gastos:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.2"/>',
   retiradas:'<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/>',
   proj:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',
+  familia:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 2 6 5.5"/>',
   simulador:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   aprender:'<path d="M5 4h10a4 4 0 014 4v12H9a4 4 0 01-4-4z"/><path d="M5 16a4 4 0 014-4h10"/>',
   ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
@@ -1239,7 +1280,7 @@ const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const MAIN_TABS = ["inicio","meses","gastos","sonhos"];
 const tabLabel = k => t(Object.fromEntries(TABS)[k]);
 function moreTabs(){ return ["retiradas","simulador","aprender","ajustes"]; }
-function dadTabs(){ return isPai() ? ["proj"] : []; }
+function dadTabs(){ return ["familia","proj"].filter(tabOk); }
 function renderTabbar(){
   const inMore = !MAIN_TABS.includes(tab);
   document.getElementById("tabbar").innerHTML = MAIN_TABS.map(k=>`<button type="button" data-tab="${k}" class="${tab===k?"on":""}" ${tab===k?'aria-current="page"':""}>${ico(k)}<span>${tabLabel(k)}</span></button>`).join("")
@@ -1259,7 +1300,7 @@ document.addEventListener("keydown", e=>{
   if(e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key)) return;
   const tg = e.target; if(tg && /^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName) || (tg && tg.isContentEditable)) return;
   if(!document.getElementById("cover").hidden) return;
-  const ks = TABS.filter(([k])=>k!=="proj"||isPai()).map(x=>x[0]), k = ks[+e.key-1];
+  const ks = TABS.filter(([k])=>tabOk(k)).map(x=>x[0]), k = ks[+e.key-1];
   if(k){ tab = k; render(); window.scrollTo({top:0}); }
 });
 function setTouchIcon(){
@@ -1312,8 +1353,8 @@ function render(){
   document.getElementById("brandSub").textContent = (S.btnPai || t("dad")) + " & " + kidLabel() + " · " + t("brand_sub");
   document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
   document.getElementById("who").setAttribute("aria-label", t("who_aria"));
-  if(!isPai() && tab==="proj") tab = "inicio";
-  document.getElementById("nav").innerHTML = TABS.filter(([k])=>k!=="proj"||isPai()).map(([k,l])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${t(l)}</button>`).join("");
+  if(!tabOk(tab)) tab = "inicio";
+  document.getElementById("nav").innerHTML = TABS.filter(([k])=>tabOk(k)).map(([k,l])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${t(l)}</button>`).join("");
   renderTabbar(); closeSheet();
   const bp = document.getElementById("btnPai"), bf = document.getElementById("btnFilha");
   bp.textContent = S.btnPai || t("dad"); bf.textContent = kidLabel();
@@ -1323,7 +1364,7 @@ function render(){
   const issue = !dataIssue ? "" : dataIssue==="corrupt"
     ? `<div class="note" role="alert" style="margin-bottom:18px"><b>${t("di_bad_h")}</b><p style="margin:6px 0 12px">${t("di_bad_p")}</p><div class="row"><button class="btn" data-act="restorefile">${t("di_restore")}</button><button class="btn ghost" data-act="dismississue">${t("di_fresh")}</button></div></div>`
     : `<div class="note" role="alert" style="margin-bottom:18px"><b>${t("di_none_h")}</b><p style="margin:6px 0 12px">${t("di_none_p")}</p><div class="row"><button class="btn ghost" data-act="dismississue">${t("di_ok")}</button></div></div>`;
-  document.getElementById("view").innerHTML = issue + {inicio:viewInicio,meses:viewMeses,sonhos:viewSonhos,retiradas:viewRetiradas,gastos:viewGastos,proj:viewProj,simulador:viewSimulador,aprender:viewAprender,ajustes:viewAjustes}[tab]();
+  document.getElementById("view").innerHTML = issue + {inicio:viewInicio,meses:viewMeses,sonhos:viewSonhos,retiradas:viewRetiradas,gastos:viewGastos,proj:viewProj,familia:viewFamilia,simulador:viewSimulador,aprender:viewAprender,ajustes:viewAjustes}[tab]();
   document.title = t("title");
   bind();
   checkBadges();
@@ -1418,6 +1459,7 @@ document.addEventListener("click", e=>{
   else if(a==="invreset"){ invInit(); render(); }
   else if(a==="newyear"){ startNewYear(); }
   else if(a==="undo"){ doUndo(); }
+  else if(a==="openkid"){ tab = "inicio"; if(+el.dataset.i===S.cur) render(); else switchKid(+el.dataset.i); }
   else if(a==="switchkid"){ switchKid(+el.dataset.i); }
   else if(a==="setsec"){ setSec = el.dataset.v; render(); }
   else if(a==="rmkid"){ if(S.children.length<2){ toast(t("kid_last")); } else if(confirm(t("kid_remove_confirm", S.filha))){ const nm = S.filha; withUndo(t("kid_removed", nm), removeCurKid); } }
