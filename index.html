@@ -162,8 +162,12 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 @keyframes spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.15)}}
 @media (prefers-reduced-motion:reduce){.cover:not(.force) *{animation:none!important;opacity:1!important;transform:none!important}.cover:not(.force) .cn{display:none}}
 .only-mob{display:none}
+.kidsrow[hidden]{display:none}
+.kidsrow{display:flex;gap:8px;overflow-x:auto;padding-top:0;padding-bottom:10px}
+.kid{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem;color:var(--muted);cursor:pointer;white-space:nowrap;flex:none}
+.kid.on{background:var(--coral);color:#fff;border-color:transparent}
 @media (pointer:coarse),(max-width:760px){
-  button.btn,label.btn,.who button,button.x,.sw{min-height:44px}
+  button.btn,label.btn,.who button,button.x,.sw,.kid{min-height:44px}
   button.btn,label.btn{display:inline-flex;align-items:center;justify-content:center}
   .who button{padding:6px 16px}
   button.x{padding:8px 10px}
@@ -238,6 +242,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
       <button id="btnFilha" class="filha" type="button"></button>
     </div>
   </div>
+  <div class="wrap kidsrow" id="kids" role="group" hidden></div>
 </header>
 <main><div class="wrap" id="view"></div></main>
 <div class="cover" id="cover" role="dialog" aria-modal="true" aria-label="SuperCoins" hidden></div>
@@ -416,6 +421,16 @@ const D = {
  kb_h:["Atalhos de teclado","Keyboard shortcuts","Atajos de teclado"],
  kb_p:["No computador, aperte 1 a 9 para trocar de aba, na ordem do menu. Esc fecha avisos e menus.","On a computer, press 1 to 9 to switch tabs, in menu order. Esc closes notices and menus.","En el ordenador, pulsa 1 a 9 para cambiar de pestaña, en el orden del menú. Esc cierra avisos y menús."],
  bpct_cap:["O bônus não pode passar de 100%: ajustei","The bonus can't exceed 100%: adjusted","El bono no puede superar el 100%: ajustado"],
+ set_sec_gen:["Geral","General","General"], set_sec_kids:["Filhos","Children","Hijos"],
+ kids_h:["Seus filhos","Your children","Tus hijos"], kids_aria:["Escolher filho","Choose child","Elegir hijo"],
+ kids_p:["Cada filho tem seu próprio plano, cofre, metas e gastos. Escolha um para ver ou editar.","Each child has their own plan, piggy bank, goals and spending. Pick one to view or edit.","Cada hijo tiene su propio plan, hucha, metas y gastos. Elige uno para ver o editar."],
+ kid_add_ph:["Nome do filho ou da filha","Child's name","Nombre del hijo o la hija"], kid_add:["Adicionar","Add","Añadir"],
+ kid_added:["{0} adicionado(a)","{0} added","{0} añadido(a)"], kid_dup:["Já existe um filho com esse nome","A child with that name already exists","Ya existe un hijo con ese nombre"],
+ kid_remove:["Remover {0}","Remove {0}","Quitar a {0}"], kid_removed:["{0} removido(a)","{0} removed","{0} quitado(a)"],
+ kid_remove_confirm:["Remover {0} e todos os dados dessa criança? Dá para desfazer logo em seguida.","Remove {0} and all of this child's data? You can undo right after.","¿Quitar a {0} y todos sus datos? Puedes deshacerlo justo después."],
+ kid_last:["É preciso manter pelo menos um filho","At least one child is required","Debe quedar al menos un hijo"],
+ kid_look_h:["Visual de {0}","{0}'s look","Aspecto de {0}"], plan_of:["Plano de {0}","{0}'s plan","Plan de {0}"], ny_of:["Novo ano de {0}","{0}'s new year","Nuevo año de {0}"],
+ pj_for:["Valores para {0}","Values for {0}","Valores para {0}"], pj_by_kid:["Por filho","By child","Por hijo"], pj_kid_th:["Filho","Child","Hijo"],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -477,24 +492,37 @@ const todayYM = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const DEFAULTS = {
   filha:"Maria Luiza", pai:"",
   mesada:50, save:50, bonusPct:10, bonusCap:10, base:"acc", tae:1.15, initial:0,
-  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], lastBackup:null, cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
+  start:todayYM(), months:{}, goals:[], withdrawals:[], expenses:[], seen:null, years:[], raise:0, cats:[], kidId:"k1", children:[], cur:0, lastBackup:null, cover:true, coverReduce:false, btnPai:"", btnFilha:"", role:"pai",
   lang:"pt", theme:"classic", cPai:"#1F5C5A", cFilha:"#E8735A"
 };
+const CHILD_KEYS = ["kidId","filha","mesada","save","bonusPct","bonusCap","base","tae","initial","start","months","goals","withdrawals","expenses","seen","years","raise","cats","btnFilha","cFilha"];
+const pickKid = o => { const r = {}; CHILD_KEYS.forEach(k=>{ r[k] = structuredClone(o[k]); }); return r; };
+function normalize(o){
+  const s = Object.assign(structuredClone(DEFAULTS), o);
+  if(!Array.isArray(s.children) || !s.children.length){ s.children = [pickKid(s)]; s.cur = 0; }
+  s.cur = Math.min(Math.max(0, s.cur|0), s.children.length-1);
+  const kd = pickKid(DEFAULTS);
+  s.children = s.children.map((c,i)=>Object.assign(structuredClone(kd), c, {kidId: c.kidId || "k"+(i+1)}));
+  Object.assign(s, structuredClone(s.children[s.cur]));
+  return s;
+}
 let dataIssue = null;
 let S = load();
+function syncKid(){ if(Array.isArray(S.children) && S.children[S.cur]) S.children[S.cur] = pickKid(S); }
+const snapS = () => { syncKid(); return JSON.stringify(S); };
 let tab = "inicio";
 let sim = null;
 
 function load(){
   let raw = null;
-  try{ raw = localStorage.getItem(KEY); }catch(e){ dataIssue = "nostorage"; return structuredClone(DEFAULTS); }
+  try{ raw = localStorage.getItem(KEY); }catch(e){ dataIssue = "nostorage"; return normalize({}); }
   if(raw){
-    try{ const o = JSON.parse(raw); if(o && typeof o === "object" && !Array.isArray(o)) return Object.assign(structuredClone(DEFAULTS), o); throw 0; }
+    try{ const o = JSON.parse(raw); if(o && typeof o === "object" && !Array.isArray(o)) return normalize(o); throw 0; }
     catch(e){ dataIssue = "corrupt"; try{ localStorage.setItem(KEY + "-corrupt", raw); }catch(_){} }
   }
-  return structuredClone(DEFAULTS);
+  return normalize({});
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ syncKid(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
 /* ---------- idioma ---------- */
 const esc = x => String(x).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -561,14 +589,32 @@ function toastUndo(x, snap){
   clearTimeout(toast.t); toast.t = setTimeout(()=>{ el.classList.remove("show","act"); undoSnap = null; }, 7000);
 }
 function withUndo(msg, fn){
-  const snap = JSON.stringify(S); fn(); save(); render(); toastUndo(msg, snap);
+  const snap = snapS(); fn(); save(); render(); toastUndo(msg, snap);
 }
 function doUndo(){
   if(!undoSnap) return;
-  try{ S = Object.assign(structuredClone(DEFAULTS), JSON.parse(undoSnap)); }catch(e){ return; }
+  try{ S = normalize(JSON.parse(undoSnap)); }catch(e){ return; }
   undoSnap = null; sim = null; save(); render(); toast(t("undone"));
 }
 const isPai = () => S.role==="pai";
+const kidLabel = () => S.btnFilha || (S.children.length>1 ? S.filha : t("daughter"));
+const kidRec = id => id===S.kidId ? S : S.children.find(c=>c.kidId===id);
+const KID_COLORS = ["#E8735A","#7B5CD6","#2E8BC0","#D99A00","#3E9B6B","#C2477B"];
+function switchKid(i){
+  if(i===S.cur || !S.children[i]) return;
+  syncKid(); S.cur = i; Object.assign(S, structuredClone(S.children[i]));
+  sim = null; spMonth = null; lastCat = null; save(); render(); window.scrollTo({top:0});
+}
+function addKid(name){
+  syncKid();
+  const k = pickKid(DEFAULTS);
+  Object.assign(k, {kidId:"k"+newId(), filha:name, mesada:S.mesada, save:S.save, bonusPct:S.bonusPct, bonusCap:S.bonusCap, base:S.base, tae:S.tae, raise:S.raise||0, start:todayYM(), cFilha:KID_COLORS[S.children.length % KID_COLORS.length], btnFilha:""});
+  S.children.push(k); switchKid(S.children.length-1); toast(t("kid_added", name));
+}
+function removeCurKid(){
+  syncKid(); S.children.splice(S.cur,1); S.cur = Math.min(S.cur, S.children.length-1);
+  Object.assign(S, structuredClone(S.children[S.cur])); sim = null; spMonth = null; lastCat = null;
+}
 const boughtGoal = id => (S.withdrawals||[]).some(w=>w.goal===id);
 const newId = () => Date.now()*1000 + Math.floor(Math.random()*1000);
 
@@ -877,6 +923,13 @@ function viewAprender(){
   <div class="q stack"><h3>${t("chat_h")}</h3><p>${q}</p><span style="opacity:.8;font-size:.9rem">${t("chat_note")}</span></div>`;
 }
 
+let setSec = "geral";
+function kidLook(){
+  const col = colors();
+  return `<div class="card"><h3>${t("kid_look_h", esc(S.filha))}</h3><div class="fields">
+    <label class="f">${t("bt_kid")}<input type="text" data-btn="btnFilha" value="${esc(S.btnFilha||"")}" placeholder="${esc(S.children.length>1 ? S.filha : D.daughter[LIDX[S.lang]])}" maxlength="14"><small>${t("bt_hint")}</small></label>
+    <label class="f">${t("c_kid")}<input type="color" data-color="cFilha" value="${col.filha}"></label></div></div>`;
+}
 function viewAjustes(){
   const col = colors();
   const sw = Object.entries(THEMES).map(([k,v])=>`<button type="button" class="sw ${S.theme===k?"on":""}" data-act="theme" data-v="${k}" style="--a:${v[0]};--b:${v[1]}"><span class="dots"><i></i><i></i></span>${t(v[2])}</button>`).join("")
@@ -892,7 +945,7 @@ function viewAjustes(){
     <div style="font-weight:700;font-size:.88rem">${t("theme_label")}</div>
     <div class="fields" style="margin-bottom:14px">
       <label class="f">${t("bt_dad")}<input type="text" data-btn="btnPai" value="${esc(S.btnPai||"")}" placeholder="${esc(D.dad[LIDX[S.lang]])}" maxlength="14"></label>
-      <label class="f">${t("bt_kid")}<input type="text" data-btn="btnFilha" value="${esc(S.btnFilha||"")}" placeholder="${esc(D.daughter[LIDX[S.lang]])}" maxlength="14"><small>${t("bt_hint")}</small></label>
+      ${isPai() ? `<label class="f">${t("f_dad")}<input type="text" data-pai="1" value="${esc(S.pai)}" placeholder="${esc(D.dad[LIDX[S.lang]])}" maxlength="20"></label>` : ""}
     </div>
     <label class="f" style="display:flex;gap:10px;align-items:center;margin:0 0 14px"><input type="checkbox" data-cover="1" ${S.cover!==false?"checked":""} style="width:auto;display:inline-block;margin:0"> ${t("cv_set")}</label>
     <label class="f" style="display:flex;gap:10px;align-items:center;margin:0 0 14px"><input type="checkbox" data-coverreduce="1" ${S.coverReduce?"checked":""} style="width:auto;display:inline-block;margin:0"> ${t("cv_reduce")}</label>
@@ -900,16 +953,28 @@ function viewAjustes(){
     <div class="swatches">${sw}</div>
     <div class="row" style="gap:22px">
       <label class="f">${t("c_dad")}<input type="color" data-color="cPai" value="${col.pai}"></label>
-      <label class="f">${t("c_kid")}<input type="color" data-color="cFilha" value="${col.filha}"></label>
     </div></div>`;
   const head = `<div class="sectionhead"><div><h2>${t("set_h")}</h2><p>${isPai()?t("set_p_dad"):t("set_p_kid")}</p></div></div>`;
-  if(!isPai()) return head + look;
+  if(!isPai()) return head + look + kidLook();
   const f = (id,label,val,extra="",hint="") => `<label class="f">${label}<input id="s_${id}" value="${esc(val)}" ${extra}>${hint?`<small>${hint}</small>`:""}</label>`;
-  return head + look + `
-  <form class="card stack" id="setForm"><h3>${t("plan_h")}</h3>
+  const secs = `<div class="swatches" style="margin-bottom:14px" role="group">${[["geral","set_sec_gen"],["filhos","set_sec_kids"]].map(([k,l])=>`<button type="button" class="sw ${setSec===k?"on":""}" data-act="setsec" data-v="${k}" aria-pressed="${setSec===k}">${t(l)}</button>`).join("")}</div>`;
+  if(setSec==="geral") return head + secs + look + `
+  <div class="card stack only-desk"><h3>${t("kb_h")}</h3><p class="sub" style="margin:0">${t("kb_p")}</p></div>
+  <div class="card stack"><h3>SuperCoins</h3><p class="sub">${t("upd_ver", APP_VERSION)}</p>
+    <button class="btn ghost small" data-act="checkupd">${t("upd_check")}</button></div>
+  <div class="card stack"><h3>${t("bk_h")}</h3>
+    <p class="sub">${t("bk_p")}</p>
+    <div class="row"><button class="btn ghost" data-act="export">${t("bk_exp")}</button>
+    <label class="btn">${t("bk_imp")}<input type="file" id="imp" accept="application/json" hidden></label>
+    <button class="btn ghost" data-act="wipe" style="margin-left:auto;color:var(--red)">${t("bk_wipe")}</button></div></div>`;
+  const kidsCard = `<div class="card stack"><h3>${t("kids_h")}</h3><p class="sub">${t("kids_p")}</p>
+    <div class="swatches" role="group" aria-label="${esc(t("kids_aria"))}">${S.children.map((c,i)=>`<button type="button" class="sw ${i===S.cur?"on":""}" data-act="switchkid" data-i="${i}" aria-pressed="${i===S.cur}">${esc(i===S.cur?S.filha:c.filha)}</button>`).join("")}</div>
+    <form class="addgoal" id="kidForm" style="margin-top:14px"><input type="text" id="kidNew" placeholder="${esc(t("kid_add_ph"))}" maxlength="40" required aria-label="${esc(t("kid_add_ph"))}"><button class="btn coral" type="submit">${t("kid_add")}</button></form>
+    ${S.children.length>1 ? `<div class="row" style="margin-top:14px"><button class="btn ghost small" type="button" data-act="rmkid" style="color:var(--red)">${t("kid_remove", esc(S.filha))}</button></div>` : ""}</div>`;
+  return head + secs + kidsCard + kidLook() + `
+  <form class="card stack" id="setForm"><h3>${t("plan_of", esc(S.filha))}</h3>
     <div class="fields">
       ${f("filha",t("f_kid"),S.filha,'type="text" maxlength="40"')}
-      ${f("pai",t("f_dad"),S.pai,`type="text" maxlength="20" placeholder="${esc(D.dad[LIDX[S.lang]])}"`)}
       ${f("mesada",t("f_allow"),S.mesada,'type="number" step="0.01" min="0"')}
       ${f("save",t("f_save"),S.save,'type="number" step="0.01" min="0"',t("f_save_h"))}
       ${f("bonusPct",t("f_bpct"),S.bonusPct,'type="number" step="0.1" min="0" max="100"')}
@@ -921,28 +986,30 @@ function viewAjustes(){
     </div>
     <div class="row" style="margin-top:18px"><button class="btn" type="submit">${t("save_set")}</button></div>
   </form>
-  <div class="card stack"><h3>${t("ny_set_h")}</h3><p class="sub">${t("ny_set_p")}</p>
-    <button class="btn" data-act="newyear">${t("ny_btn")}</button></div>
-  <div class="card stack only-desk"><h3>${t("kb_h")}</h3><p class="sub" style="margin:0">${t("kb_p")}</p></div>
-  <div class="card stack"><h3>SuperCoins</h3><p class="sub">${t("upd_ver", APP_VERSION)}</p>
-    <button class="btn ghost small" data-act="checkupd">${t("upd_check")}</button></div>
-  <div class="card stack"><h3>${t("bk_h")}</h3>
-    <p class="sub">${t("bk_p")}</p>
-    <div class="row"><button class="btn ghost" data-act="export">${t("bk_exp")}</button>
-    <label class="btn">${t("bk_imp")}<input type="file" id="imp" accept="application/json" hidden></label>
-    <button class="btn ghost" data-act="wipe" style="margin-left:auto;color:var(--red)">${t("bk_wipe")}</button></div></div>`;
+  <div class="card stack"><h3>${t("ny_of", esc(S.filha))}</h3><p class="sub">${t("ny_set_p")}</p>
+    <button class="btn" data-act="newyear">${t("ny_btn")}</button></div>`;
 }
 
 /* ---------- projeção do pai (1 a 5 anos) ---------- */
 let inv = null;
-function invInit(){ inv = {years:1, mesada:S.mesada, save:S.save, bonusPct:S.bonusPct, bonusCap:S.bonusCap, raise:S.raise||0}; }
-function projectYears(p){
-  const r = Math.pow(1 + S.tae/100, 1/12) - 1; let bal = S.initial; const out = [];
+const invKidInit = c => ({mesada:c.mesada, save:c.save, bonusPct:c.bonusPct, bonusCap:c.bonusCap, raise:c.raise||0});
+function invInit(){
+  syncKid(); const years = inv ? inv.years : 1; inv = {years, kids:{}};
+  S.children.forEach(c=>{ inv.kids[c.kidId] = invKidInit(kidRec(c.kidId)); });
+}
+function ensureInv(){
+  if(!inv) return invInit();
+  syncKid(); const ids = S.children.map(c=>c.kidId);
+  ids.forEach(id=>{ if(!inv.kids[id]) inv.kids[id] = invKidInit(kidRec(id)); });
+  Object.keys(inv.kids).forEach(id=>{ if(!ids.includes(id)) delete inv.kids[id]; });
+}
+function projectYears(p, kid){
+  const r = Math.pow(1 + kid.tae/100, 1/12) - 1; let bal = kid.initial; const out = [];
   for(let y=0;y<p.years;y++){
     const f = Math.pow(1 + p.raise/100, y), m = p.mesada*f, sv = Math.min(p.save*f, m), cap = p.bonusCap*f;
     const Y = {allow:0, bonus:0, saved:0, spent:0, interest:0};
     for(let k=0;k<12;k++){
-      const interest = (bal + sv) * r, base = S.base==="month" ? sv : bal + interest + sv, bonus = Math.min(cap, p.bonusPct/100 * base);
+      const interest = (bal + sv) * r, base = kid.base==="month" ? sv : bal + interest + sv, bonus = Math.min(cap, p.bonusPct/100 * base);
       bal += sv + interest + bonus; Y.allow += m; Y.bonus += bonus; Y.saved += sv; Y.spent += m - sv; Y.interest += interest;
     }
     Y.bal = bal; out.push(Y);
@@ -951,7 +1018,9 @@ function projectYears(p){
 }
 const yearsTxt = n => n===1 ? t("pj_y1") : t("pj_yn", n);
 function invOut(){
-  const ys = projectYears(inv), sum = k => ys.reduce((a,y)=>a+y[k],0);
+  const per = S.children.map(c=>{ const kid = kidRec(c.kidId); return {name:kid.filha, ys:projectYears({years:inv.years, ...inv.kids[c.kidId]}, kid)}; });
+  const ys = per[0].ys.map((_,i)=>{ const Y = {allow:0, bonus:0, saved:0, spent:0, interest:0, bal:0}; per.forEach(p=>Object.keys(Y).forEach(k=>{ Y[k] += p.ys[i][k]; })); return Y; });
+  const sum = k => ys.reduce((a,y)=>a+y[k],0);
   const allow = sum("allow"), bonus = sum("bonus"), cost = allow + bonus, spent = sum("spent"), saved = sum("saved"), interest = sum("interest");
   const toVault = saved + bonus, pctSpent = cost>0 ? spent/cost*100 : 0;
   const rows = ys.map((y,i)=>`<tr><td><b>${t("pj_year_n", i+1)}</b></td><td>${money(y.allow)}</td><td>${money(y.bonus)}</td><td><b>${money(y.allow+y.bonus)}</b></td><td>${money(y.saved)}</td><td>${money(y.interest)}</td><td><b>${money(y.bal)}</b></td></tr>`).join("");
@@ -960,6 +1029,10 @@ function invOut(){
       <div class="mc-grid"><div><small>${t("pj_allow")}</small><b>${money(y.allow)}</b></div><div><small>${t("pj_bonus_paid")}</small><b class="bonus">${money(y.bonus)}</b></div><div><small>${t("th_saved")}</small><b>${money(y.saved)}</b></div>
       <div><small>${t("th_int")}</small><b>${money(y.interest)}</b></div><div><small>${t("th_bal")}</small><b>${money(y.bal)}</b></div></div></div>`).join("")
     + `<div class="mcard total"><div class="mc-head"><b>${t("total")}</b></div><div class="mc-bal"><small>${t("pj_th_cost")}</small><strong>${money(cost)}</strong></div></div>`;
+  const byKid = per.length>1 ? `<div class="card stack"><h3>${t("pj_by_kid")}</h3><div class="tablewrap"><table>
+    <thead><tr><th>${t("pj_kid_th")}</th><th>${t("pj_th_cost")}</th><th>${t("pj_end")}</th></tr></thead>
+    <tbody>${per.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${money(p.ys.reduce((a,y)=>a+y.allow+y.bonus,0))}</td><td><b>${money(p.ys[p.ys.length-1].bal)}</b></td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>${t("total")}</td><td>${money(cost)}</td><td>${money(ys[ys.length-1].bal)}</td></tr></tfoot></table></div></div>` : "";
   return `
   <div class="hero" style="margin-top:18px">
     <div class="card balance"><h3>${t("pj_total_h", yearsTxt(inv.years).toLowerCase())}</h3>
@@ -971,6 +1044,7 @@ function invOut(){
       <div class="bar" style="height:16px;background:var(--teal)" aria-hidden="true"><i style="width:${pctSpent.toFixed(1)}%;background:var(--coral);border-radius:0"></i></div>
       <div class="legend"><span style="--c:var(--coral)">${t("pj_spent")}: ${money(spent)}</span><span style="--c:var(--teal)">${t("pj_vault")}: ${money(toVault)}</span></div></div>
   </div>
+  ${byKid}
   <div class="card stack"><div class="only-mob">${cardsY}</div><div class="tablewrap only-desk"><table style="min-width:720px">
     <thead><tr><th>${t("pj_th_year")}</th><th>${t("pj_allow")}</th><th>${t("pj_bonus_paid")}</th><th>${t("pj_th_cost")}</th><th>${t("th_saved")}</th><th>${t("th_int")}</th><th>${t("th_bal")}</th></tr></thead>
     <tbody>${rows}</tbody>
@@ -978,18 +1052,22 @@ function invOut(){
   </table></div><p class="sub" style="margin:12px 0 0">${t("pj_note")}</p></div>`;
 }
 function viewProj(){
-  if(!inv) invInit();
-  const f = (k,label,step,hint="") => `<label class="f">${label}<input type="number" data-inv="${k}" value="${inv[k]}" step="${step}" min="0">${hint?`<small>${hint}</small>`:""}</label>`;
+  ensureInv(); syncKid();
+  const multi = S.children.length > 1;
+  const kidCard = c => {
+    const id = c.kidId, o = inv.kids[id], f = (k,label,step,hint="") => `<label class="f">${label}<input type="number" data-inv="${id}:${k}" value="${o[k]}" step="${step}" min="0">${hint?`<small>${hint}</small>`:""}</label>`;
+    return `<div class="card">${multi?`<h3>${t("pj_for", esc(kidRec(id).filha))}</h3>`:""}<div class="fields">
+      ${f("mesada",t("f_allow"),"0.01")}${f("save",t("f_save"),"0.01")}${f("bonusPct",t("f_bpct"),"0.1")}${f("bonusCap",t("f_bcap"),"0.01")}${f("raise",t("pj_raise"),"0.5",t("pj_raise_h"))}
+    </div></div>`;
+  };
   return `
   <div class="sectionhead"><div><h2>${t("pj_h")}</h2><p>${t("pj_p")}</p></div></div>
   <div class="card">
     <div style="font-weight:700;font-size:.88rem">${t("pj_years")}</div>
     <div class="swatches">${[1,2,3,4,5].map(n=>`<button type="button" class="sw ${inv.years===n?"on":""}" data-act="invy" data-v="${n}">${yearsTxt(n)}</button>`).join("")}</div>
-    <div class="fields">
-      ${f("mesada",t("f_allow"),"0.01")}${f("save",t("f_save"),"0.01")}${f("bonusPct",t("f_bpct"),"0.1")}${f("bonusCap",t("f_bcap"),"0.01")}${f("raise",t("pj_raise"),"0.5",t("pj_raise_h"))}
-    </div>
     <div class="row" style="margin-top:14px"><button class="btn ghost small" data-act="invreset">${t("pj_use_plan")}</button></div>
   </div>
+  ${S.children.map(kidCard).join("")}
   <div id="invOut" aria-live="polite">${invOut()}</div>`;
 }
 
@@ -999,7 +1077,7 @@ function rangeLabel(start){
   return f(new Date(y,m-1,1)) + " – " + f(new Date(y,m+10,1));
 }
 function startNewYear(){
-  const c = calc(S), open = c.rows.filter(r=>!r.done).length, snap = JSON.stringify(S);
+  const c = calc(S), open = c.rows.filter(r=>!r.done).length, snap = snapS();
   if(!confirm(t("ny_confirm", money(c.final)) + (open ? t("ny_unconf", open) : ""))) return;
   S.years.push({start:S.start, final:c.final, saved:c.tot.saved, bonus:c.tot.bonus, interest:c.tot.interest, withdrawn:c.tot.withdrawn,
     dreams:S.goals.filter(g=>boughtGoal(g.id)).map(g=>g.name)});
@@ -1124,7 +1202,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.8";
+const APP_VERSION = "2026-12-04.9";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1200,7 +1278,7 @@ function setTouchIcon(){
 /* ---------- capa animada ---------- */
 function showCover(){
   const el = document.getElementById("cover");
-  const sub = (S.btnPai || t("dad")) + " & " + (S.btnFilha || t("daughter")) + " · " + t("brand_sub");
+  const sub = (S.btnPai || t("dad")) + " & " + kidLabel() + " · " + t("brand_sub");
   const letters = "SuperCoins".split("").map((ch,i)=>`<span aria-hidden="true" style="animation-delay:${(1.1+i*0.07).toFixed(2)}s">${ch}</span>`).join("");
   let coins = "";
   for(let i=0;i<16;i++){
@@ -1223,7 +1301,7 @@ document.addEventListener("keydown", e=>{ if(!document.getElementById("cover").h
 
 /* ---------- render ---------- */
 function importFile(file){
-  file.text().then(x=>{ try{ const o = JSON.parse(x); if(!o || typeof o !== "object" || Array.isArray(o)) throw 0; S = Object.assign(structuredClone(DEFAULTS), o); dataIssue = null; sim = null; save(); render(); toast(t("imp_ok")); }catch(err){ toast(t("imp_bad")); } });
+  file.text().then(x=>{ try{ const o = JSON.parse(x); if(!o || typeof o !== "object" || Array.isArray(o)) throw 0; S = normalize(o); dataIssue = null; sim = null; save(); render(); toast(t("imp_ok")); }catch(err){ toast(t("imp_bad")); } });
 }
 function render(){
   applyTheme();
@@ -1231,15 +1309,17 @@ function render(){
   document.getElementById("brandMascot").innerHTML = mascot();
   document.getElementById("fav").href = "data:image/svg+xml," + encodeURIComponent(mascot());
   document.getElementById("brandName").textContent = "SuperCoins";
-  document.getElementById("brandSub").textContent = (S.btnPai || t("dad")) + " & " + (S.btnFilha || t("daughter")) + " · " + t("brand_sub");
+  document.getElementById("brandSub").textContent = (S.btnPai || t("dad")) + " & " + kidLabel() + " · " + t("brand_sub");
   document.getElementById("nav").setAttribute("aria-label", t("nav_aria"));
   document.getElementById("who").setAttribute("aria-label", t("who_aria"));
   if(!isPai() && tab==="proj") tab = "inicio";
   document.getElementById("nav").innerHTML = TABS.filter(([k])=>k!=="proj"||isPai()).map(([k,l])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${t(l)}</button>`).join("");
   renderTabbar(); closeSheet();
   const bp = document.getElementById("btnPai"), bf = document.getElementById("btnFilha");
-  bp.textContent = S.btnPai || t("dad"); bf.textContent = S.btnFilha || t("daughter");
+  bp.textContent = S.btnPai || t("dad"); bf.textContent = kidLabel();
   bp.classList.toggle("on", isPai()); bf.classList.toggle("on", !isPai());
+  const kr = document.getElementById("kids"); kr.hidden = S.children.length < 2; kr.setAttribute("aria-label", t("kids_aria"));
+  kr.innerHTML = S.children.map((c,i)=>`<button type="button" class="kid ${i===S.cur?"on":""}" data-act="switchkid" data-i="${i}" aria-pressed="${i===S.cur}">${esc(i===S.cur?S.filha:c.filha)}</button>`).join("");
   const issue = !dataIssue ? "" : dataIssue==="corrupt"
     ? `<div class="note" role="alert" style="margin-bottom:18px"><b>${t("di_bad_h")}</b><p style="margin:6px 0 12px">${t("di_bad_p")}</p><div class="row"><button class="btn" data-act="restorefile">${t("di_restore")}</button><button class="btn ghost" data-act="dismississue">${t("di_fresh")}</button></div></div>`
     : `<div class="note" role="alert" style="margin-bottom:18px"><b>${t("di_none_h")}</b><p style="margin:6px 0 12px">${t("di_none_p")}</p><div class="row"><button class="btn ghost" data-act="dismississue">${t("di_ok")}</button></div></div>`;
@@ -1275,21 +1355,28 @@ function bind(){
     S.withdrawals.push({id:newId(), i, amount:amt, note:document.getElementById("wNote").value.trim(), goal:gv?+gv:null});
     save(); render(); toast(t("wd_done"));
   });
+  const kf = document.getElementById("kidForm");
+  if(kf) kf.addEventListener("submit", e=>{
+    e.preventDefault();
+    const name = document.getElementById("kidNew").value.trim(); if(!name) return;
+    if(S.children.some((c,i)=>(i===S.cur?S.filha:c.filha).toLowerCase()===name.toLowerCase())){ toast(t("kid_dup")); return; }
+    addKid(name);
+  });
   const sf = document.getElementById("setForm");
   if(sf) sf.addEventListener("submit", e=>{
     e.preventDefault();
     const g = id => document.getElementById("s_"+id).value;
     const num = id => Math.max(0, parseFloat(g(id).replace(",",".")) || 0);
-    S.filha = g("filha").trim() || DEFAULTS.filha; S.pai = g("pai").trim();
+    S.filha = g("filha").trim() || DEFAULTS.filha;
     S.mesada = num("mesada"); S.save = num("save"); S.bonusPct = num("bonusPct"); if(S.bonusPct > 100){ S.bonusPct = 100; toast(t("bpct_cap")); } S.bonusCap = num("bonusCap");
     if(S.save > S.mesada){ S.save = S.mesada; toast(t("save_cap", money(S.mesada))); }
     S.base = g("base"); S.tae = num("tae"); S.initial = num("initial"); S.start = g("start") || todayYM();
     sim = null; save(); render(); if(!document.getElementById("toast").classList.contains("show")) toast(t("set_saved"));
   });
   document.querySelectorAll("[data-inv]").forEach(el=>el.addEventListener("input", e=>{
-    const k = e.target.dataset.inv; inv[k] = Math.max(0, parseFloat(e.target.value) || 0);
-    if(k==="bonusPct" && inv[k] > 100){ inv[k] = 100; e.target.value = 100; }
-    if(k==="raise"){ S.raise = inv.raise; save(); }
+    const [id,k] = e.target.dataset.inv.split(":"), o = inv.kids[id]; o[k] = Math.max(0, parseFloat(e.target.value) || 0);
+    if(k==="bonusPct" && o[k] > 100){ o[k] = 100; e.target.value = 100; }
+    if(k==="raise"){ const rec = kidRec(id); if(rec){ rec.raise = o.raise; save(); } }
     document.getElementById("invOut").innerHTML = invOut();
   }));
   const ef = document.getElementById("exForm");
@@ -1331,6 +1418,9 @@ document.addEventListener("click", e=>{
   else if(a==="invreset"){ invInit(); render(); }
   else if(a==="newyear"){ startNewYear(); }
   else if(a==="undo"){ doUndo(); }
+  else if(a==="switchkid"){ switchKid(+el.dataset.i); }
+  else if(a==="setsec"){ setSec = el.dataset.v; render(); }
+  else if(a==="rmkid"){ if(S.children.length<2){ toast(t("kid_last")); } else if(confirm(t("kid_remove_confirm", S.filha))){ const nm = S.filha; withUndo(t("kid_removed", nm), removeCurKid); } }
   else if(a==="dismississue"){ dataIssue = null; render(); }
   else if(a==="restorefile"){ const i = document.createElement("input"); i.type = "file"; i.accept = "application/json"; i.onchange = () => { if(i.files[0]) importFile(i.files[0]); }; i.click(); }
   else if(a==="delcat"){ withUndo(t("rm_done"), ()=>{ S.cats = S.cats.filter(c=>c.id!==el.dataset.id); if(lastCat===el.dataset.id) lastCat=null; }); }
@@ -1339,7 +1429,7 @@ document.addEventListener("click", e=>{
   else if(a==="delwd"){ const id=+el.dataset.id; withUndo(t("rm_done"), ()=>{ S.withdrawals = S.withdrawals.filter(w=>w.id!==id); }); }
   else if(a==="theme"){
     S.theme = el.dataset.v;
-    if(S.theme!=="custom"){ const th = THEMES[S.theme]; S.cPai = th[0]; S.cFilha = th[1]; }
+    if(S.theme!=="custom"){ const th = THEMES[S.theme]; S.cPai = th[0]; S.cFilha = th[1]; S.children.forEach(c=>{ c.cFilha = th[1]; }); }
     save(); render();
   }
   else if(a==="print"){ window.print(); }
@@ -1348,13 +1438,14 @@ document.addEventListener("click", e=>{
     const b = new Blob([JSON.stringify(S,null,2)],{type:"application/json"}), l = document.createElement("a");
     S.lastBackup = new Date().toISOString(); save(); toast(t("bk_saved")); l.href = URL.createObjectURL(b); l.download = "supercoins-"+S.filha.toLowerCase().replace(/ /g,"-")+".json"; l.click(); URL.revokeObjectURL(l.href);
   }
-  else if(a==="wipe"){ if(confirm(t("wipe_confirm"))){ withUndo(t("wipe_done"), ()=>{ const lang=S.lang; S = structuredClone(DEFAULTS); S.lang=lang; sim=null; }); } }
+  else if(a==="wipe"){ if(confirm(t("wipe_confirm"))){ withUndo(t("wipe_done"), ()=>{ const lang=S.lang; S = normalize({lang}); sim=null; inv=null; }); } }
 });
 document.addEventListener("change", e=>{
   const d = e.target.dataset || {};
   if("coverreduce" in d){ S.coverReduce = e.target.checked; save(); return; }
   if("cover" in d){ S.cover = e.target.checked; save(); return; }
   if(d.btn){ S[d.btn] = e.target.value.trim().slice(0,14); save(); render(); return; }
+  if(d.pai !== undefined){ S.pai = e.target.value.trim().slice(0,20); save(); render(); return; }
   if("sp" in d){ spMonth = +e.target.value; render(); return; }
   if("lang" in d){ S.lang = e.target.value; save(); render(); return; }
   if(d.color){ S[d.color] = e.target.value; S.theme = "custom"; save(); render(); return; }
