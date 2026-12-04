@@ -413,6 +413,9 @@ const D = {
  di_none_h:["Este navegador não deixa salvar dados","This browser won't let the app save data","Este navegador no permite guardar datos"],
  di_none_p:["O que você anotar vai sumir ao fechar a página. Abra o app num navegador normal (fora do modo privado) ou exporte um backup em Ajustes.","Whatever you enter will be lost when you close the page. Open the app in a regular browser (not private mode) or export a backup in Settings.","Lo que anotes se perderá al cerrar la página. Abre la app en un navegador normal (no privado) o exporta una copia en Ajustes."],
  di_restore:["Restaurar backup","Restore backup","Restaurar copia"], di_fresh:["Começar do zero","Start fresh","Empezar de cero"], di_ok:["Entendi","Got it","Entendido"],
+ kb_h:["Atalhos de teclado","Keyboard shortcuts","Atajos de teclado"],
+ kb_p:["No computador, aperte 1 a 9 para trocar de aba, na ordem do menu. Esc fecha avisos e menus.","On a computer, press 1 to 9 to switch tabs, in menu order. Esc closes notices and menus.","En el ordenador, pulsa 1 a 9 para cambiar de pestaña, en el orden del menú. Esc cierra avisos y menús."],
+ bpct_cap:["O bônus não pode passar de 100%: ajustei","The bonus can't exceed 100%: adjusted","El bono no puede superar el 100%: ajustado"],
  undo_btn:["Desfazer","Undo","Deshacer"], undone:["Desfeito","Undone","Deshecho"],
  rm_done:["Removido","Removed","Eliminado"], rs_done:["Meses restaurados","Months reset","Meses restablecidos"], wipe_done:["Dados apagados","Data erased","Datos borrados"],
  bk_remind:["Faz tempo que você não guarda um backup. Seus dados ficam só neste aparelho.","It's been a while since your last backup. Your data lives only on this device.","Hace tiempo que no haces una copia. Tus datos están solo en este dispositivo."],
@@ -909,7 +912,7 @@ function viewAjustes(){
       ${f("pai",t("f_dad"),S.pai,`type="text" maxlength="20" placeholder="${esc(D.dad[LIDX[S.lang]])}"`)}
       ${f("mesada",t("f_allow"),S.mesada,'type="number" step="0.01" min="0"')}
       ${f("save",t("f_save"),S.save,'type="number" step="0.01" min="0"',t("f_save_h"))}
-      ${f("bonusPct",t("f_bpct"),S.bonusPct,'type="number" step="0.1" min="0"')}
+      ${f("bonusPct",t("f_bpct"),S.bonusPct,'type="number" step="0.1" min="0" max="100"')}
       ${f("bonusCap",t("f_bcap"),S.bonusCap,'type="number" step="0.01" min="0"')}
       <label class="f">${t("f_base")}<select id="s_base"><option value="acc" ${S.base==="acc"?"selected":""}>${t("base_acc")}</option><option value="month" ${S.base==="month"?"selected":""}>${t("base_month")}</option></select><small>${t("f_base_h")}</small></label>
       ${f("tae",t("f_tae"),S.tae,'type="number" step="0.01" min="0"',t("f_tae_h"))}
@@ -920,6 +923,7 @@ function viewAjustes(){
   </form>
   <div class="card stack"><h3>${t("ny_set_h")}</h3><p class="sub">${t("ny_set_p")}</p>
     <button class="btn" data-act="newyear">${t("ny_btn")}</button></div>
+  <div class="card stack only-desk"><h3>${t("kb_h")}</h3><p class="sub" style="margin:0">${t("kb_p")}</p></div>
   <div class="card stack"><h3>SuperPenny</h3><p class="sub">${t("upd_ver", APP_VERSION)}</p>
     <button class="btn ghost small" data-act="checkupd">${t("upd_check")}</button></div>
   <div class="card stack"><h3>${t("bk_h")}</h3>
@@ -1120,7 +1124,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.6";
+const APP_VERSION = "2026-12-04.7";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
@@ -1172,7 +1176,14 @@ function openSheet(){
 }
 const closeSheet = () => { document.getElementById("sheet").hidden = true; };
 document.getElementById("sheetBd").addEventListener("click", closeSheet);
-document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeSheet(); });
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape"){ closeSheet(); document.getElementById("toast").classList.remove("show"); return; }
+  if(e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key)) return;
+  const tg = e.target; if(tg && /^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName) || (tg && tg.isContentEditable)) return;
+  if(!document.getElementById("cover").hidden) return;
+  const ks = TABS.filter(([k])=>k!=="proj"||isPai()).map(x=>x[0]), k = ks[+e.key-1];
+  if(k){ tab = k; render(); window.scrollTo({top:0}); }
+});
 function setTouchIcon(){
   try{
     const img = new Image(), c = document.createElement("canvas"); c.width = c.height = 180;
@@ -1270,13 +1281,14 @@ function bind(){
     const g = id => document.getElementById("s_"+id).value;
     const num = id => Math.max(0, parseFloat(g(id).replace(",",".")) || 0);
     S.filha = g("filha").trim() || DEFAULTS.filha; S.pai = g("pai").trim();
-    S.mesada = num("mesada"); S.save = num("save"); S.bonusPct = num("bonusPct"); S.bonusCap = num("bonusCap");
+    S.mesada = num("mesada"); S.save = num("save"); S.bonusPct = num("bonusPct"); if(S.bonusPct > 100){ S.bonusPct = 100; toast(t("bpct_cap")); } S.bonusCap = num("bonusCap");
     if(S.save > S.mesada){ S.save = S.mesada; toast(t("save_cap", money(S.mesada))); }
     S.base = g("base"); S.tae = num("tae"); S.initial = num("initial"); S.start = g("start") || todayYM();
     sim = null; save(); render(); if(!document.getElementById("toast").classList.contains("show")) toast(t("set_saved"));
   });
   document.querySelectorAll("[data-inv]").forEach(el=>el.addEventListener("input", e=>{
     const k = e.target.dataset.inv; inv[k] = Math.max(0, parseFloat(e.target.value) || 0);
+    if(k==="bonusPct" && inv[k] > 100){ inv[k] = 100; e.target.value = 100; }
     if(k==="raise"){ S.raise = inv.raise; save(); }
     document.getElementById("invOut").innerHTML = invOut();
   }));
