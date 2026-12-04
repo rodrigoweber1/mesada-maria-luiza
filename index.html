@@ -163,6 +163,8 @@ input[type=range]{width:100%;accent-color:var(--coral);height:28px}
 @media (prefers-reduced-motion:reduce){.cover:not(.force) *{animation:none!important;opacity:1!important;transform:none!important}.cover:not(.force) .cn{display:none}}
 .only-mob{display:none}
 .kidsrow[hidden]{display:none}
+.fields.five{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}
+.fields.five label.f{display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
 .kidsrow{display:flex;gap:8px;overflow-x:auto;padding-top:0;padding-bottom:10px}
 .kid{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem;color:var(--muted);cursor:pointer;white-space:nowrap;flex:none}
 .kid.on{background:var(--coral);color:#fff;border-color:transparent}
@@ -1096,8 +1098,8 @@ function viewProj(){
   const multi = S.children.length > 1;
   const kidCard = c => {
     const id = c.kidId, o = inv.kids[id], f = (k,label,step,hint="") => `<label class="f">${label}<input type="number" data-inv="${id}:${k}" value="${o[k]}" step="${step}" min="0">${hint?`<small>${hint}</small>`:""}</label>`;
-    return `<div class="card">${multi?`<h3>${t("pj_for", esc(kidRec(id).filha))}</h3>`:""}<div class="fields">
-      ${f("mesada",t("f_allow"),"0.01")}${f("save",t("f_save"),"0.01")}${f("bonusPct",t("f_bpct"),"0.1")}${f("bonusCap",t("f_bcap"),"0.01")}${f("raise",t("pj_raise"),"0.5",t("pj_raise_h"))}
+    return `<div class="card">${multi?`<h3>${t("pj_for", esc(kidRec(id).filha))}</h3>`:""}<div class="fields five">
+      ${f("mesada",t("f_allow"),"0.01")}${f("save",t("f_save"),"0.01")}${f("bonusPct",t("f_bpct"),"0.1")}${f("bonusCap",t("f_bcap"),"0.01")}${f("raise",t("pj_raise"),"0.5")}
     </div></div>`;
   };
   return `
@@ -1105,6 +1107,7 @@ function viewProj(){
   <div class="card">
     <div style="font-weight:700;font-size:.88rem">${t("pj_years")}</div>
     <div class="swatches">${[1,2,3,4,5].map(n=>`<button type="button" class="sw ${inv.years===n?"on":""}" data-act="invy" data-v="${n}">${yearsTxt(n)}</button>`).join("")}</div>
+    <p class="sub" style="margin:12px 0 0">${t("pj_raise")}: ${t("pj_raise_h")}</p>
     <div class="row" style="margin-top:14px"><button class="btn ghost small" data-act="invreset">${t("pj_use_plan")}</button></div>
   </div>
   ${S.children.map(kidCard).join("")}
@@ -1242,7 +1245,7 @@ function calcOut(price){
 }
 
 /* ---------- aviso de nova versão ---------- */
-const APP_VERSION = "2026-12-04.10";
+const APP_VERSION = "2026-12-04.11";
 let updDismissed = null;
 function showUpdate(v){
   if(updDismissed===v) return;
